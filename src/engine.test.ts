@@ -6,7 +6,7 @@ import {
   terminalKey,
   paneIds,
 } from "./engine";
-import { lessons } from "./lessons";
+import { advanceLessonStep, lessons } from "./lessons";
 
 const solutions: Record<string, string[][]> = {
   motions: [["l", "l", "l"], ["j", "j"], ["h", "h"], ["k"]],
@@ -44,6 +44,60 @@ describe("every published lesson is achievable with its advertised keys", () => 
       });
     });
   }
+});
+
+describe("advanced Neovim missions", () => {
+  function practice(id: string) {
+    const lesson = lessons.find((lesson) => lesson.id === id)!;
+    const terminal = createTerminal();
+    let vim = createVim(lesson.lines, lesson.row, lesson.col);
+    let step = 0;
+    return (...keys: string[]) => {
+      for (const key of keys) {
+        vim = vimKey(vim, key);
+        step = advanceLessonStep(lesson, step, vim, terminal);
+      }
+      return { step, vim };
+    };
+  }
+
+  it("requires the counted motions and jumps even when single motions reach the target rows", () => {
+    const press = practice("counts");
+    expect(press(..."jjj").step).toBe(0);
+    expect(press(..."gg3j").step).toBe(1);
+    expect(press(..."kk").step).toBe(1);
+    expect(press(..."jj2k").step).toBe(2);
+    expect(press(..."jjjj").step).toBe(2);
+    expect(press("G").step).toBe(3);
+    expect(press(..."kkkkk").step).toBe(3);
+    expect(press(..."gg").step).toBe(4);
+  });
+
+  it("requires n to reach the second match and still wraps on subsequent n", () => {
+    const press = practice("search");
+    expect(press(..."/ghostty", "Enter")).toMatchObject({
+      step: 1,
+      vim: { row: 1, col: 6 },
+    });
+    expect(press(..."jjlllll")).toMatchObject({
+      step: 1,
+      vim: { row: 3, col: 11 },
+    });
+    expect(press("n")).toMatchObject({ step: 1, vim: { row: 1, col: 6 } });
+    expect(press("n")).toMatchObject({ step: 2, vim: { row: 3, col: 11 } });
+    expect(press("n")).toMatchObject({ step: 2, vim: { row: 1, col: 6 } });
+  });
+
+  it("credits both save and quit for :wq, but neither for an early :q", () => {
+    expect(practice("save")(...":wq", "Enter")).toMatchObject({
+      step: 2,
+      vim: { saved: true, exited: true },
+    });
+    expect(practice("save")(...":q", "Enter")).toMatchObject({
+      step: 0,
+      vim: { saved: false, exited: true },
+    });
+  });
 });
 
 describe("editing behavior", () => {
@@ -101,6 +155,15 @@ describe("editing behavior", () => {
     for (const key of ["d", "d"]) s = vimKey(s, key);
     expect(s.lines).toEqual([""]);
     expect([s.row, s.col]).toEqual([0, 0]);
+  });
+  it("jumps to counted gg lines and restores the desired column after a short line", () => {
+    let s = createVim(["first long line", "short", "third long line"], 0, 8);
+    for (const key of "2gg") s = vimKey(s, key);
+    expect([s.row, s.col]).toEqual([1, 4]);
+    s = vimKey(s, "G");
+    expect([s.row, s.col]).toEqual([2, 8]);
+    for (const key of "gg") s = vimKey(s, key);
+    expect([s.row, s.col]).toEqual([0, 8]);
   });
 });
 

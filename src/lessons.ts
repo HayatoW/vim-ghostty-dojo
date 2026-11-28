@@ -23,6 +23,19 @@ export type Lesson = {
 const position = (row: number, col: number) => (v: VimState) =>
   v.row === row && v.col === col;
 
+export function advanceLessonStep(
+  lesson: Lesson,
+  step: number,
+  vim: VimState,
+  terminal: TerminalState,
+) {
+  while (lesson.steps[step]?.check(vim, terminal)) {
+    step++;
+    if (lesson.id !== "save") break;
+  }
+  return step;
+}
+
 export const lessons: Lesson[] = [
   {
     id: "motions",
@@ -186,14 +199,26 @@ export const lessons: Lesson[] = [
       "you have got this",
     ],
     steps: [
-      { text: "3j で3行下へ移動", hint: "3 → j", check: (v) => v.row === 3 },
-      { text: "2k で2行上へ戻る", hint: "2 → k", check: (v) => v.row === 1 },
+      {
+        text: "3j で3行下へ移動",
+        hint: "1行目から 3 → j。j を3回ではなく、数字を先に入力します。",
+        check: (v) => v.lastAction === "3j" && v.row === 3,
+      },
+      {
+        text: "2k で2行上へ戻る",
+        hint: "4行目から 2 → k。k を2回ではなく、数字を先に入力します。",
+        check: (v) => v.lastAction === "2k" && v.row === 1,
+      },
       {
         text: "G で最終行へ",
         hint: "G（Shift + g）",
-        check: (v) => v.row === 5,
+        check: (v) => v.lastAction === "G" && v.row === 5,
       },
-      { text: "gg で最初の行へ", hint: "g → g", check: (v) => v.row === 0 },
+      {
+        text: "gg で最初の行へ",
+        hint: "g → g",
+        check: (v) => v.lastAction === "gg" && v.row === 0,
+      },
     ],
   },
   {
@@ -222,9 +247,14 @@ export const lessons: Lesson[] = [
         text: "/ghostty と入力して Enter",
         hint: "/ → ghostty → Enter",
         check: (v) =>
-          v.search === "ghostty" && v.row === 1 && v.mode === "normal",
+          v.search === "ghostty" && position(1, 6)(v) && v.mode === "normal",
       },
-      { text: "n で次の ghostty を探す", hint: "n", check: (v) => v.row === 3 },
+      {
+        text: "n で次の ghostty を探す",
+        hint: "n",
+        check: (v) =>
+          v.lastAction === "n" && v.search === "ghostty" && position(3, 11)(v),
+      },
     ],
   },
   {

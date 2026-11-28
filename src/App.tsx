@@ -35,7 +35,7 @@ import {
   vimKey,
 } from "./engine";
 import type { Pane } from "./engine";
-import { ghosttyReference, lessons } from "./lessons";
+import { advanceLessonStep, ghosttyReference, lessons } from "./lessons";
 import { mergeProgress } from "./progress";
 import type { Progress } from "./progress";
 
@@ -213,7 +213,7 @@ export default function App() {
   }
 
   function input(key: string) {
-    if (complete) return;
+    if (complete && lesson.id !== "search") return;
     setRunning(true);
     const nextVim = lesson.course === "nvim" ? vimKey(vim, key) : vim;
     const nextTerminal =
@@ -221,10 +221,12 @@ export default function App() {
     setVim(nextVim);
     setTerminal(nextTerminal);
     setHistory((h) => [...h.slice(-7), key]);
-    const passed = lesson.steps[step].check(nextVim, nextTerminal);
-    if (passed) {
-      setStep(step + 1);
+    const nextStep = advanceLessonStep(lesson, step, nextVim, nextTerminal);
+    if (nextStep > step) {
+      setStep(nextStep);
       setHint(false);
+    } else if (lesson.id === "counts" && /^[0-9]*[jk]$/.test(nextVim.lastAction)) {
+      setHint(true);
     }
     const today = new Date().toLocaleDateString("sv-SE");
     persist({
@@ -232,7 +234,7 @@ export default function App() {
       keys: progress.keys + 1,
       days: [...new Set([...progress.days, today])],
       completed:
-        passed && step + 1 === lesson.steps.length
+        !complete && nextStep === lesson.steps.length
           ? [...new Set([...progress.completed, lesson.id])]
           : progress.completed,
     });
@@ -297,7 +299,7 @@ export default function App() {
                     : k.key.split(""),
                 )
                 .concat(
-                  ["save", "search"].includes(lesson.id)
+                  lesson.id === "search"
                     ? [
                         "g",
                         "h",
@@ -309,7 +311,9 @@ export default function App() {
                         "Backspace",
                         "Esc",
                       ]
-                    : [],
+                    : lesson.id === "save"
+                      ? ["Enter", "Backspace", "Esc"]
+                      : [],
                 ),
             ),
           ];
