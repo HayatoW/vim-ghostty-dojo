@@ -203,6 +203,7 @@ export default function App() {
   const [resetNotice, setResetNotice] = useState(false);
   const [query, setQuery] = useState("");
   const trainer = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const complete = step >= lesson.steps.length;
   const percent = Math.round(
     (progress.completed.length / lessons.length) * 100,
@@ -1160,6 +1161,7 @@ export default function App() {
                 <label>
                   <Keyboard size={17} />
                   <input
+                    ref={searchInput}
                     placeholder="操作やキーを検索…"
                     aria-label="チートシートを検索"
                     value={query}
@@ -1170,7 +1172,10 @@ export default function App() {
                       type="button"
                       className="search-clear"
                       aria-label="検索をクリア"
-                      onClick={() => setQuery("")}
+                      onClick={() => {
+                        setQuery("");
+                        searchInput.current?.focus();
+                      }}
                     >
                       <X size={14} />
                     </button>
@@ -1194,7 +1199,10 @@ export default function App() {
                   <button
                     type="button"
                     className="text-button"
-                    onClick={() => setQuery("")}
+                    onClick={() => {
+                      setQuery("");
+                      searchInput.current?.focus();
+                    }}
                   >
                     検索をクリア
                   </button>
