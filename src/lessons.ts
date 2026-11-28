@@ -74,7 +74,7 @@ export const lessons: Lesson[] = [
     id: "motions",
     course: "nvim",
     beginner: true,
-    title: "ホームポジションから、一歩。",
+    title: "カーソル移動",
     subtitle: "カーソル移動",
     minutes: 3,
     description:
@@ -87,10 +87,10 @@ export const lessons: Lesson[] = [
     ],
     tip: "j は下に伸びる形。だから「下」。k はその隣で「上」と覚えよう。",
     lines: [
-      "small steps,",
-      "every day.",
-      "make it a habit.",
-      "you are doing great!",
+      "first line,",
+      "line two.",
+      "third line.",
+      "fourth line.",
     ],
     steps: [
       {
@@ -111,11 +111,11 @@ export const lessons: Lesson[] = [
     id: "words",
     course: "nvim",
     beginner: true,
-    title: "文字ではなく、単語で進もう。",
+    title: "単語・行の移動",
     subtitle: "単語・行の移動",
     minutes: 3,
     description:
-      "一文字ずつの移動を卒業。word の w、back の b、end の e。意味と一緒に覚えると、指も自然に動きます。",
+      "w で次の単語の先頭、e で単語の末尾、b で単語の先頭へ移動します。0 と $ で行頭・行末へ移動します。",
     keys: [
       { key: "w", label: "次の単語へ" },
       { key: "e", label: "単語の末尾" },
@@ -124,11 +124,11 @@ export const lessons: Lesson[] = [
       { key: "$", label: "行末へ" },
     ],
     tip: "w は次の単語の先頭、e は単語の末尾。進みすぎたら w・b で前後に移動するか、0（ゼロ）で行頭に戻れます。",
-    lines: ["small steps make strong habits"],
+    lines: ["first field with sample values"],
     steps: [
-      { text: "w で steps の先頭へ", hint: "w", ...position(0, 6) },
-      { text: "e で steps の末尾へ", hint: "e", ...position(0, 10) },
-      { text: "b で steps の先頭に戻る", hint: "b", ...position(0, 6) },
+      { text: "w で field の先頭へ", hint: "w", ...position(0, 6) },
+      { text: "e で field の末尾へ", hint: "e", ...position(0, 10) },
+      { text: "b で field の先頭に戻る", hint: "b", ...position(0, 6) },
       {
         text: "Shift + 4（$）で行末へ。画面の $ キーでも OK",
         hint: "Shift を押したまま 4 を押します。$ の位置が違う配列なら、$ を入力できるキーを使ってください。",
@@ -145,11 +145,11 @@ export const lessons: Lesson[] = [
     id: "insert",
     course: "nvim",
     beginner: true,
-    title: "モードを切り替えて、書く。",
+    title: "入力とモード",
     subtitle: "入力とモード",
     minutes: 4,
     description:
-      "Vim には「操作する時間」と「書く時間」があります。i で INSERT モードへ。書き終わったら Esc で NORMAL に戻りましょう。",
+      "i で文字を入力する INSERT モードに切り替えます。Esc でカーソル移動や編集操作を行う NORMAL モードに戻ります。",
     keys: [
       { key: "i", label: "入力を始める" },
       { key: "Esc", label: "操作モードへ" },
@@ -179,11 +179,11 @@ export const lessons: Lesson[] = [
     id: "edit",
     course: "nvim",
     beginner: true,
-    title: "消しても大丈夫。戻せるから。",
+    title: "削除と取り消し",
     subtitle: "削除と取り消し",
     minutes: 4,
     description:
-      "x は一文字削除、dd は一行削除。そして u は取り消し。失敗を恐れず、編集する感覚をつかみましょう。",
+      "x で一文字、dd で一行を削除します。u で直前の編集を取り消します。",
     keys: [
       { key: "x", label: "一文字削除" },
       { key: "u", label: "取り消し" },
@@ -216,11 +216,11 @@ export const lessons: Lesson[] = [
   {
     id: "counts",
     course: "nvim",
-    title: "数字を添えると、一気に進む。",
+    title: "回数とジャンプ",
     subtitle: "回数とジャンプ",
     minutes: 3,
     description:
-      "操作の前に数字を置く。それだけで「3行下へ」「2行上へ」が一度に。gg と G ならファイルの端まで一瞬です。",
+      "数字を付けると操作を指定回数繰り返します。3j は3行下、2k は2行上へ移動します。gg は先頭行、G は最終行へ移動します。",
     keys: [
       { key: "3j", label: "3行下へ" },
       { key: "2k", label: "2行上へ" },
@@ -229,12 +229,12 @@ export const lessons: Lesson[] = [
     ],
     tip: "3j は 3 と j を順番に。数字 × 動作という考え方は、Vim のいろいろな操作で使えます。",
     lines: [
-      "one small step",
-      "keep showing up",
-      "trust the process",
-      "find your rhythm",
-      "little by little",
-      "you have got this",
+      "first line",
+      "second line",
+      "third line",
+      "fourth line",
+      "fifth line",
+      "sixth line",
     ],
     steps: [
       {
@@ -262,11 +262,11 @@ export const lessons: Lesson[] = [
   {
     id: "search",
     course: "nvim",
-    title: "探すときも、手はそのまま。",
+    title: "検索",
     subtitle: "検索",
     minutes: 3,
     description:
-      "/ に続けて探したい言葉を入力し、Enter。次の候補へは n で進めます。長いファイルでも迷子になりません。",
+      "/ に続けて検索語を入力し、Enter で検索します。n で次の一致箇所へ移動します。",
     keys: [
       { key: "/", label: "検索を始める" },
       { key: "Enter", label: "検索を実行" },
@@ -274,11 +274,11 @@ export const lessons: Lesson[] = [
     ],
     tip: "検索は末尾まで進むと先頭に戻ります。Esc を押せば検索入力をキャンセルできます。",
     lines: [
-      "tools for your flow",
+      "search example",
       "hello ghostty",
-      "stay on the keyboard",
+      "another example",
       "learn with ghostty",
-      "make yourself at home",
+      "end of file",
     ],
     steps: [
       {
@@ -298,11 +298,11 @@ export const lessons: Lesson[] = [
   {
     id: "save",
     course: "nvim",
-    title: "保存して、安心して終了。",
+    title: "保存と終了",
     subtitle: "保存と終了",
     minutes: 3,
     description:
-      "「Vim から出られない」をここで卒業。:w は保存、:q は終了。コロンでコマンドを入力し、Enter で実行します。",
+      ":w は保存、:q は終了です。: に続けてコマンドを入力し、Enter で実行します。",
     keys: [
       { key: ":w", label: "保存" },
       { key: ":q", label: "終了" },
@@ -327,11 +327,11 @@ export const lessons: Lesson[] = [
   {
     id: "split",
     course: "ghostty",
-    title: "画面を分けて、視野を広げる。",
+    title: "ペインの分割",
     subtitle: "ペインの分割",
     minutes: 3,
     description:
-      "エディタとターミナルを並べたい。そんなときはペイン分割。ひとつのタブの中に、複数の作業スペースを作れます。",
+      "ペイン分割で、ひとつのタブに複数のターミナル画面を表示します。右方向と下方向への分割を練習します。",
     keys: [
       { key: "d", label: "右に分割（練習）" },
       { key: "s", label: "下に分割（練習）" },
@@ -350,11 +350,11 @@ export const lessons: Lesson[] = [
   {
     id: "focus",
     course: "ghostty",
-    title: "行きたい画面へ、手を離さず。",
+    title: "ペインの移動と拡大",
     subtitle: "ペインの移動と拡大",
     minutes: 3,
     description:
-      "画面を分けたら、次は行き来。フォーカス中のペインが青く光ります。ひとつに集中したいときはズームしてみましょう。",
+      "ペイン間のフォーカス移動とズームを練習します。フォーカス中のペインは青枠で表示され、ズームするとそのペインだけを表示します。",
     keys: [
       { key: "d", label: "右に分割" },
       { key: "h", label: "前のペイン" },
@@ -376,11 +376,11 @@ export const lessons: Lesson[] = [
   {
     id: "tabs",
     course: "ghostty",
-    title: "作業ごとに、居場所をつくる。",
+    title: "タブの作成と移動",
     subtitle: "タブの作成と移動",
     minutes: 3,
     description:
-      "開発用、調べもの用、サーバー用。タブで作業のまとまりを分けると、画面も頭の中もすっきりします。",
+      "タブの作成と切り替えを練習します。タブごとにペインの構成を分けられます。",
     keys: [
       { key: "t", label: "新しいタブ" },
       { key: "[", label: "前のタブ" },
@@ -397,11 +397,11 @@ export const lessons: Lesson[] = [
   {
     id: "workflow",
     course: "ghostty",
-    title: "自分だけの作業場を、つくろう。",
-    subtitle: "まとめのチャレンジ",
+    title: "ペイン・タブの操作",
+    subtitle: "ペイン・タブの操作",
     minutes: 4,
     description:
-      "最後は小さな実践。2つのペインで作業し、新しいタブへ移動。そして不要なペインを閉じて、気持ちよく整えましょう。",
+      "ペインの分割、タブの作成と切り替え、ペインを閉じる操作を順に練習します。",
     keys: [
       { key: "d", label: "右に分割" },
       { key: "t", label: "新しいタブ" },

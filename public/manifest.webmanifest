@@ -1,7 +1,7 @@
 {
   "name": "Vim & Ghostty Dojo",
   "short_name": "Vim Dojo",
-  "description": "指先から、使いこなそう。Neovim と Ghostty の日本語レッスン。",
+  "description": "Neovim と Ghostty の日本語レッスン。",
   "lang": "ja",
   "start_url": "/",
   "scope": "/",

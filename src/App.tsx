@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import {
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
   BookOpen,
   Check,
   CheckCheck,
@@ -21,7 +19,6 @@ import {
   Menu,
   Play,
   RotateCcw,
-  Sparkles,
   Target,
   Terminal,
   Trophy,
@@ -156,7 +153,7 @@ function TerminalPane({
         <span className="folder">~/workspace</span>
       </div>
       <div className="terminal-note">
-        {pane.id === 1 ? "$ nvim hello.txt" : "$ ready for your next idea"}
+        {pane.id === 1 ? "$ nvim hello.txt" : "$ pwd"}
       </div>
       <span className="terminal-caret" />
     </div>
@@ -504,7 +501,6 @@ export default function App() {
             <span className="brand-subtitle">D O J O</span>
           </span>
         </a>
-        <div className="sidebar-caption">YOUR KEYBOARD JOURNEY</div>
         <nav aria-label="メインナビゲーション" className="main-nav">
           <button
             className={page === "learn" ? "nav-active" : ""}
@@ -577,7 +573,6 @@ export default function App() {
         </div>
         <div className="sidebar-bottom">
           <div className="progress-label">
-            <span>あなたの一歩</span>
             <strong>{percent}%</strong>
           </div>
           <div className="progress-track">
@@ -619,10 +614,6 @@ export default function App() {
             </strong>
           </div>
           <div className="topbar-right">
-            <span className="beginner-label">
-              <span />
-              はじめてでも、大丈夫。
-            </span>
             <a
               className="icon-button"
               href="https://github.com/HayatoW/vim-ghostty-dojo"
@@ -643,71 +634,6 @@ export default function App() {
           )}
           {page === "learn" ? (
             <>
-              <section className="hero">
-                <div className="hero-copy">
-                  <p className="eyebrow">
-                    <span />
-                    LESS KEYS. MORE FLOW.
-                  </p>
-                  <h1>
-                    指先から、
-                    <br className="mobile-break" />
-                    使いこなそう。
-                  </h1>
-                  <p>
-                    読むより、打って覚える。
-                    <br className="mobile-break" />
-                    Neovim と Ghostty の小さな道場。
-                  </p>
-                  <div className="hero-meta">
-                    <span>
-                      <Keyboard size={14} />
-                      インストール不要
-                    </span>
-                    <span>
-                      <Clock3 size={14} />
-                      1レッスン 3〜4分
-                    </span>
-                  </div>
-                </div>
-                <div className="hero-art" aria-hidden="true">
-                  <div className="art-terminal">
-                    <div className="art-dots">
-                      <i />
-                      <i />
-                      <i />
-                      <span>your next flow</span>
-                    </div>
-                    <div className="art-code">
-                      <span>~</span> $ nvim hello.txt
-                      <br />
-                      <span className="art-comment">
-                        # make yourself at home
-                      </span>
-                      <br />
-                      <span className="art-cursor" />
-                    </div>
-                    <Ghost />
-                  </div>
-                  <div className="art-keyboard">
-                    <span>
-                      h<ArrowLeft />
-                    </span>
-                    <span>
-                      j<ArrowDown />
-                    </span>
-                    <span>
-                      k<ArrowUp />
-                    </span>
-                    <span>
-                      l<ArrowRight />
-                    </span>
-                  </div>
-                  <div className="art-spark">
-                    <Sparkles size={24} />
-                  </div>
-                </div>
-              </section>
               <div
                 className="course-switch"
                 role="group"
@@ -727,19 +653,14 @@ export default function App() {
                   <Ghost small />
                   Ghostty<span>4 LESSONS</span>
                 </button>
-                <span className="course-switch-note">
-                  焦らず、自分のペースで。
-                </span>
               </div>
               <div className="lesson-heading">
                 <div>
                   <div className="lesson-kicker">
                     LESSON {String(index + 1).padStart(2, "0")}{" "}
                     <span>/ {String(lessons.length).padStart(2, "0")}</span>
-                    <i />
-                    {lesson.subtitle}
                   </div>
-                  <h2>{lesson.title}</h2>
+                  <h1>{lesson.title}</h1>
                   <p>{lesson.description}</p>
                 </div>
                 <span className="duration">
@@ -819,7 +740,6 @@ export default function App() {
                           {vim.exited ? (
                             <div className="exit-message">
                               <CheckCheck size={25} />
-                              <strong>おかえりなさい。</strong>
                               <span>Neovim を終了しました。</span>
                               <span className="exit-prompt">
                                 ➜ ~/dojo <i />
@@ -909,7 +829,7 @@ export default function App() {
                           ) : (
                             vim.message ||
                             (complete
-                              ? "よくできました！"
+                              ? "レッスン完了"
                               : lesson.id === "edit" && vim.pending === "d"
                                 ? "d をもう一度押すと、この行を削除します。Esc でキャンセルできます。"
                               : "Tab で練習エリアから移動できます")
@@ -1008,7 +928,7 @@ export default function App() {
                         ))
                       ) : (
                         <span className="history-placeholder">
-                          あなたの最初の一打を待っています。
+                          入力はまだありません。
                         </span>
                       )}
                     </div>
@@ -1039,16 +959,7 @@ export default function App() {
                         <span className="completion-icon">
                           <CheckCheck size={30} />
                         </span>
-                        <h3>
-                          {progress.completed.length === lessons.length
-                            ? "全レッスン、完走！"
-                            : "いい感じ。その調子！"}
-                        </h3>
-                        <p>
-                          {progress.completed.length === lessons.length
-                            ? "ここからは、実機でも少しずつ。何度でも復習しに戻ってこよう。"
-                            : "またひとつ、指が覚えました。小さな一歩が大きな力に。"}
-                        </p>
+                        <h3>レッスン完了</h3>
                         <button
                           className="primary-button"
                           onClick={() =>
@@ -1116,7 +1027,7 @@ export default function App() {
                   <section className="tip-card">
                     <div>
                       <Lightbulb size={17} />
-                      <h3>ひとくちメモ</h3>
+                      <h3>操作メモ</h3>
                     </div>
                     <p>{lesson.tip}</p>
                   </section>
@@ -1184,9 +1095,7 @@ export default function App() {
             </>
           ) : page === "reference" ? (
             <section className="secondary-page">
-              <div className="eyebrow">KEEP IT CLOSE</div>
-              <h1>指が迷ったら、ここへ。</h1>
-              <p>よく使うキーをひと目で。思い出せなくても、大丈夫。</p>
+              <h1>チートシート</h1>
               <div className="reference-controls">
                 <label>
                   <Keyboard size={17} />
@@ -1329,12 +1238,10 @@ export default function App() {
             </section>
           ) : (
             <section className="secondary-page">
-              <div className="eyebrow">SMALL STEPS, REAL PROGRESS</div>
-              <h1>積み重ねた、小さな一歩。</h1>
-              <p>誰かと比べなくていい。昨日の自分より、ひとつできれば。</p>
+              <h1>学習の記録</h1>
               {resetNotice && (
                 <div className="reset-notice" role="status">
-                  学習記録をリセットしました。ここからまた始められます。
+                  学習記録をリセットしました。
                 </div>
               )}
               <div className="stats-grid">
@@ -1362,7 +1269,7 @@ export default function App() {
               </div>
               <div className="journey-card">
                 <h2>
-                  あなたの学習マップ<span>{percent}%</span>
+                  レッスン別の進捗<span>{percent}%</span>
                 </h2>
                 <div className="progress-track">
                   <span style={{ width: `${percent}%` }} />
@@ -1440,7 +1347,6 @@ export default function App() {
               <Terminal size={13} />
               Vim & Ghostty Dojo
             </span>
-            <span>すこしずつ、手になじむ。</span>
             <a
               href="https://github.com/HayatoW/vim-ghostty-dojo"
               target="_blank"

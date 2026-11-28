@@ -2,7 +2,7 @@
 
 [![Built by Devin](https://raw.githubusercontent.com/club-cog/built-by-devin/main/badges/built-by-devin.svg)](https://devin.ai)
 
-**指先から、使いこなそう。** Vim 初心者のための、日本語の体験型学習アプリです。
+Vim 初心者のための、日本語の体験型学習アプリです。
 インストールなしで、実際にキーを押しながら Neovim と Ghostty の基本を練習できます。
 
 ## 学べること
