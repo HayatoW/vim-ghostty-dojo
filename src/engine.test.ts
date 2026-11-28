@@ -63,6 +63,18 @@ describe('editing behavior', () => {
     for (const key of ['/', ...'missing', 'Enter']) s = vimKey(s, key);
     expect(s.message).toContain('見つかりません');
   });
+  it('compares quit safety with saved contents, not undo history', () => {
+    let s = createVim(['hello']);
+    for (const key of ['i', 'Escape', ':', 'q', 'Enter']) s = vimKey(s, key);
+    expect(s.exited).toBe(true);
+    s = createVim(['hello']);
+    for (const key of ['x', ':', 'w', 'Enter', 'u', ':', 'q', 'Enter']) s = vimKey(s, key);
+    expect(s.exited).toBe(false);
+    expect(s.message).toContain('未保存');
+    s = createVim(['hello']);
+    for (const key of ['x', 'u', ':', 'q', 'Enter']) s = vimKey(s, key);
+    expect(s.exited).toBe(true);
+  });
   it('handles counted line deletion, counted G, and the last empty line', () => {
     let s = createVim(['a', 'b', 'c', 'd']);
     for (const key of ['3', 'G']) s = vimKey(s, key);

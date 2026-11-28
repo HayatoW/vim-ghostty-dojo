@@ -2,12 +2,12 @@ export type Mode = 'normal' | 'insert' | 'command' | 'search';
 export type Snapshot = { lines: string[]; row: number; col: number };
 export type VimState = Snapshot & {
   mode: Mode; pending: string; input: string; search: string;
-  history: Snapshot[]; saved: boolean; exited: boolean; message: string;
+  history: Snapshot[]; saved: boolean; savedText: string; exited: boolean; message: string;
 };
 
 /** Small, deterministic teaching simulator. It intentionally isn't a full Vim emulator. */
 export function createVim(lines: string[], row = 0, col = 0): VimState {
-  return { lines: [...lines], row, col, mode: 'normal', pending: '', input: '', search: '', history: [], saved: false, exited: false, message: '' };
+  return { lines: [...lines], row, col, mode: 'normal', pending: '', input: '', search: '', history: [], saved: false, savedText: lines.join('\n'), exited: false, message: '' };
 }
 
 function clamp(s: VimState): VimState {
@@ -50,9 +50,9 @@ export function vimKey(previous: VimState, key: string): VimState {
     else if (key === 'Enter') {
       if (s.mode === 'search') { s.search = s.input; find(s, s.search); }
       else if (['w', 'q', 'q!', 'wq', 'x'].includes(s.input)) {
-        if (['w', 'wq', 'x'].includes(s.input)) { s.saved = true; s.message = '"practice.txt" 保存しました'; }
+        if (['w', 'wq', 'x'].includes(s.input)) { s.saved = true; s.savedText = s.lines.join('\n'); s.message = '"practice.txt" 保存しました'; }
         if (['q', 'q!', 'wq', 'x'].includes(s.input)) {
-          if (s.input === 'q' && s.history.length && !s.saved) s.message = '未保存です。:w で保存するか :q! で破棄します。';
+          if (s.input === 'q' && s.lines.join('\n') !== s.savedText) s.message = '未保存です。:w で保存するか :q! で破棄します。';
           else s.exited = true;
         }
       } else s.message = '練習で使えるコマンド: :w / :q / :q! / :wq';
