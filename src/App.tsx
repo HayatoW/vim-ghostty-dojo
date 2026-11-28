@@ -436,7 +436,16 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <a href="#main" className="skip-link">
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById("main");
+          main?.focus();
+          main?.scrollIntoView();
+        }}
+      >
         メインへスキップ
       </a>
       {mobileNav && (
@@ -594,7 +603,7 @@ export default function App() {
             <span className="profile-avatar">H</span>
           </div>
         </header>
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           {saveError && (
             <div className="storage-warning" role="status">
               このブラウザでは進捗を保存できません。この画面を開いている間は練習できます。
