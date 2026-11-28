@@ -8,7 +8,6 @@ export type Lesson = {
   lines: string[]; row?: number; col?: number; steps: Step[];
 };
 const position = (row: number, col: number) => (v: VimState) => v.row === row && v.col === col;
-const action = (key: string) => (_v: VimState, t: TerminalState) => t.lastAction === key;
 
 export const lessons: Lesson[] = [
   {
