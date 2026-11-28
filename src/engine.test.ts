@@ -73,6 +73,24 @@ describe("advanced Neovim missions", () => {
     expect(press(..."gg").step).toBe(4);
   });
 
+  it("cancels an unsupported g motion without using its count", () => {
+    const press = practice("counts");
+    expect(press(..."3gj")).toMatchObject({
+      step: 0,
+      vim: { row: 0, pending: "", lastAction: "" },
+    });
+    expect(press(..."3j").step).toBe(1);
+    expect(press(..."2gk")).toMatchObject({
+      step: 1,
+      vim: { row: 3, pending: "", lastAction: "" },
+    });
+    expect(press(..."g2k")).toMatchObject({
+      step: 1,
+      vim: { row: 2, pending: "", lastAction: "k" },
+    });
+    expect(press(..."j2k").step).toBe(2);
+  });
+
   it("requires n to reach the second match and still wraps on subsequent n", () => {
     const press = practice("search");
     expect(press(..."/ghostty", "Enter")).toMatchObject({

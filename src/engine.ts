@@ -139,6 +139,10 @@ export function vimKey(previous: VimState, key: string): VimState {
     }
     return s;
   }
+  if (s.pending.endsWith("g") && key !== "g") {
+    s.pending = "";
+    return s;
+  }
   if (/^[1-9]$/.test(key) || (key === "0" && /^\d+$/.test(s.pending))) {
     s.pending = (s.pending + key).slice(0, 3);
     return s;
