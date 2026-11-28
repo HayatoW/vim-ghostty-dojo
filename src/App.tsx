@@ -215,7 +215,8 @@ export default function App() {
   const hasProgress =
     progress.completed.length > 0 ||
     progress.keys > 0 ||
-    progress.days.length > 0;
+    progress.days.length > 0 ||
+    progress.current !== lessons[0].id;
   const trimmedQuery = query.trim();
   const matchedNvimLessons = lessons
     .filter((l) => l.course === "nvim")
