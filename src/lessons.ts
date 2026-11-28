@@ -50,7 +50,7 @@ export const lessons: Lesson[] = [
   {
     id: 'edit', course: 'nvim', title: '消しても大丈夫。戻せるから。', subtitle: '削除と取り消し', minutes: 4,
     description: 'x は一文字削除、dd は一行削除。そして u は取り消し。失敗を恐れず、編集する感覚をつかみましょう。',
-    keys: [{ key: 'x', label: '一文字削除' }, { key: 'u', label: '取り消し' }, { key: 'dd', label: '一行削除' }],
+    keys: [{ key: 'x', label: '一文字削除' }, { key: 'u', label: '取り消し' }, { key: 'j', label: '下へ移動' }, { key: 'dd', label: '一行削除' }],
     tip: 'dd のようにキーを2回押す操作は、同時押しではなく「順番に」押します。', lines: ['hello!', 'delete me', 'keep learning'], col: 5,
     steps: [
       { text: 'x で ! を削除する', hint: 'x', check: v => v.lines[0] === 'hello' },
