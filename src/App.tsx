@@ -295,7 +295,7 @@ export default function App() {
       // Ignore storage errors for optional UI preference.
     }
   }
-  function persist(next: Progress, replace = false) {
+  function persist(next: Progress, replace = false): boolean {
     const merged = replace
       ? next
       : mergeProgress(progress, loadProgress(), next);
@@ -303,8 +303,10 @@ export default function App() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(merged));
       setSaveError(false);
+      return true;
     } catch {
       setSaveError(true);
+      return false;
     }
   }
 
@@ -319,8 +321,8 @@ export default function App() {
     setKeyboardNotice(undefined);
     setHistory([]);
     setResetConfirm(false);
-    setResetNotice(true);
-    persist(freshProgress(), true);
+    const saved = persist(freshProgress(), true);
+    setResetNotice(saved);
     window.scrollTo({ top: 0 });
   }
 
