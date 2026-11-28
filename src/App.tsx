@@ -31,11 +31,10 @@ import {
   createTerminal,
   createVim,
   paneIds,
-  terminalKey,
   vimKey,
 } from "./engine";
 import type { Pane } from "./engine";
-import { ghosttyReference, lessons } from "./lessons";
+import { ghosttyLessonKey, ghosttyReference, lessons } from "./lessons";
 import { readPracticeKey } from "./practiceKeys";
 import type { KeyboardNotice } from "./practiceKeys";
 import { mergeProgress } from "./progress";
@@ -149,6 +148,22 @@ function TerminalPane({
   );
 }
 
+function GhosttyRealKey({
+  binding,
+  os,
+}: {
+  binding: (typeof ghosttyReference)[number];
+  os: "mac" | "linux";
+}) {
+  if (os !== "linux" || !binding.linuxBinding) return <kbd>{binding[os]}</kbd>;
+  return (
+    <span className="ghostty-key-config">
+      <span>{binding.linux}（任意の設定例）</span>
+      <code>{binding.linuxBinding}</code>
+    </span>
+  );
+}
+
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [page, setPage] = useState<"learn" | "reference" | "progress">("learn");
@@ -170,7 +185,9 @@ export default function App() {
   const [hint, setHint] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [mobileNav, setMobileNav] = useState(false);
-  const [os, setOs] = useState<"mac" | "linux">("mac");
+  const [os, setOs] = useState<"mac" | "linux">(() =>
+    navigator.platform.startsWith("Linux") ? "linux" : "mac",
+  );
   const [saveError, setSaveError] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [query, setQuery] = useState("");
@@ -236,7 +253,9 @@ export default function App() {
     setRunning(true);
     const nextVim = lesson.course === "nvim" ? vimKey(vim, key) : vim;
     const nextTerminal =
-      lesson.course === "ghostty" ? terminalKey(terminal, key) : terminal;
+      lesson.course === "ghostty"
+        ? ghosttyLessonKey(lesson, step, terminal, key)
+        : terminal;
     setVim(nextVim);
     setTerminal(nextTerminal);
     setHistory((h) => [...h.slice(-7), key]);
@@ -995,12 +1014,14 @@ export default function App() {
                         .filter((r) => lesson.keys.some((k) => k.key === r.key))
                         .map((r) => (
                           <div key={r.key}>
-                            <span>{r.label}</span>
-                            <kbd>{r[os]}</kbd>
+                            <span className="ghostty-practice-key">
+                              <kbd>{r.key}</kbd> {r.label}
+                            </span>
+                            <GhosttyRealKey binding={r} os={os} />
                           </div>
                         ))}
                       <p>
-                        上は標準設定の例。実機の設定が優先です。ここでは同時押しせず、練習キーを使おう。
+                        左はブラウザ用、右は実機用。ここでは練習キーをミッションの順番に押そう。実機ではお使いの設定が優先です。
                       </p>
                     </section>
                   ) : (
@@ -1121,7 +1142,7 @@ export default function App() {
                             <code>{r.action}</code>
                           </td>
                           <td>
-                            <kbd>{r[os]}</kbd>
+                            <GhosttyRealKey binding={r} os={os} />
                           </td>
                           <td>
                             <kbd>{r.key}</kbd>

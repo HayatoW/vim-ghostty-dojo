@@ -6,7 +6,7 @@ import {
   terminalKey,
   paneIds,
 } from "./engine";
-import { lessons } from "./lessons";
+import { ghosttyLessonKey, lessons } from "./lessons";
 
 const solutions: Record<string, string[][]> = {
   motions: [["l", "l", "l"], ["j", "j"], ["h", "h"], ["k"]],
@@ -38,7 +38,7 @@ describe("every published lesson is achievable with its advertised keys", () => 
         ).toBe(false);
         for (const key of solutions[lesson.id][index]) {
           if (lesson.course === "nvim") vim = vimKey(vim, key);
-          else terminal = terminalKey(terminal, key);
+          else terminal = ghosttyLessonKey(lesson, index, terminal, key);
         }
         expect(step.check(vim, terminal), step.text).toBe(true);
       });
@@ -120,5 +120,41 @@ describe("terminal workspace lifecycle", () => {
     expect(s.tabs).toHaveLength(1);
     expect(paneIds(s.tabs[0])).toContain(s.focus);
     expect(s.tab).toBe(0);
+  });
+});
+
+describe("Ghostty missions require the requested action", () => {
+  it.each([
+    { id: "focus", setup: "", expected: "d", wrong: "s" },
+    { id: "tabs", setup: "t", expected: "[", wrong: "]" },
+    { id: "tabs", setup: "t[", expected: "]", wrong: "[" },
+    { id: "workflow", setup: "", expected: "d", wrong: "s" },
+    { id: "workflow", setup: "dt", expected: "[", wrong: "]" },
+  ])("$id: accepts $expected instead of $wrong", ({ id, setup, expected, wrong }) => {
+    const lesson = lessons.find((lesson) => lesson.id === id)!;
+    const vim = createVim(lesson.lines);
+    const terminal = [...setup].reduce(
+      (state, key, step) => ghosttyLessonKey(lesson, step, state, key),
+      createTerminal(),
+    );
+    const step = setup.length;
+    const mission = lesson.steps[step];
+
+    expect(mission.check(vim, terminalKey(terminal, wrong))).toBe(false);
+    expect(ghosttyLessonKey(lesson, step, terminal, wrong)).toBe(terminal);
+    expect(
+      mission.check(vim, ghosttyLessonKey(lesson, step, terminal, expected)),
+    ).toBe(true);
+  });
+
+  it("lets Lesson 8 finish after an extra right split key", () => {
+    const lesson = lessons.find((lesson) => lesson.id === "split")!;
+    const vim = createVim(lesson.lines);
+    const split = ghosttyLessonKey(lesson, 0, createTerminal(), "d");
+    const extra = ghosttyLessonKey(lesson, 1, split, "d");
+    expect(extra).toBe(split);
+    const finished = ghosttyLessonKey(lesson, 1, extra, "s");
+    expect(paneIds(finished.tabs[0])).toEqual([1, 2, 3]);
+    expect(lesson.steps[1].check(vim, finished)).toBe(true);
   });
 });
