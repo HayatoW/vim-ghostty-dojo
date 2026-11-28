@@ -1792,12 +1792,14 @@ td code {
 }
 @media (max-width: 760px) {
   .sidebar {
+    visibility: hidden;
     transform: translateX(-100%);
     transition: transform 0.2s;
     width: 260px;
     z-index: 100;
   }
   .sidebar-open {
+    visibility: visible;
     transform: translateX(0);
   }
   .workspace {
