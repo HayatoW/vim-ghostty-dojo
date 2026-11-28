@@ -1395,6 +1395,17 @@ main {
   font-size: 9px;
   color: var(--text);
 }
+.ghostty-practice-key {
+  flex-shrink: 0;
+}
+.ghostty-key-config {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ghostty-key-config code {
+  overflow-wrap: anywhere;
+}
 .real-keys > p {
   font-size: 8px;
   color: var(--text-muted);
