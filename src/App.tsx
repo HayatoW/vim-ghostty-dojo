@@ -42,10 +42,18 @@ import {
 } from "./lessons";
 import { readPracticeKey } from "./practiceKeys";
 import type { KeyboardNotice } from "./practiceKeys";
-import { mergeProgress } from "./progress";
-import type { Progress } from "./progress";
+import {
+  matchesCheatSheetQuery,
+  mergeProgress,
+  nextIncompleteLessonIndex,
+  normalizeProgress,
+  parsePageHash,
+} from "./progress";
+import type { OsPreference, PageId, Progress } from "./progress";
 
 const storageKey = "vim-ghostty-dojo:v1";
+const osStorageKey = "vim-ghostty-dojo:os";
+const lessonIds = lessons.map((l) => l.id);
 const freshProgress = (): Progress => ({
   completed: [],
   current: lessons[0].id,
@@ -56,24 +64,26 @@ const freshProgress = (): Progress => ({
 /** Storage is optional: private browsing or a damaged value must never break learning. */
 function loadProgress(): Progress {
   try {
-    const p = JSON.parse(localStorage.getItem(storageKey) || "null");
-    if (!p || !Array.isArray(p.completed) || !Array.isArray(p.days))
-      return freshProgress();
-    return {
-      completed: p.completed.filter((id: unknown) =>
-        lessons.some((l) => l.id === id),
-      ),
-      current: lessons.some((l) => l.id === p.current)
-        ? p.current
-        : lessons[0].id,
-      keys:
-        typeof p.keys === "number" && Number.isFinite(p.keys)
-          ? Math.max(0, p.keys)
-          : 0,
-      days: p.days.filter((d: unknown) => typeof d === "string"),
-    };
+    return normalizeProgress(
+      JSON.parse(localStorage.getItem(storageKey) || "null"),
+      lessonIds,
+      lessons[0].id,
+    );
   } catch {
     return freshProgress();
+  }
+}
+
+function loadOs(): OsPreference {
+  const fallback: OsPreference =
+    typeof navigator !== "undefined" && navigator.platform.startsWith("Linux")
+      ? "linux"
+      : "mac";
+  try {
+    const saved = localStorage.getItem(osStorageKey);
+    return saved === "mac" || saved === "linux" ? saved : fallback;
+  } catch {
+    return fallback;
   }
 }
 
@@ -171,7 +181,9 @@ function GhosttyRealKey({
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
-  const [page, setPage] = useState<"learn" | "reference" | "progress">("learn");
+  const [page, setPage] = useState<PageId>(() =>
+    parsePageHash(window.location.hash),
+  );
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -190,13 +202,13 @@ export default function App() {
   const [hint, setHint] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [mobileNav, setMobileNav] = useState(false);
-  const [os, setOs] = useState<"mac" | "linux">(() =>
-    navigator.platform.startsWith("Linux") ? "linux" : "mac",
-  );
+  const [os, setOs] = useState<OsPreference>(loadOs);
   const [saveError, setSaveError] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [resetNotice, setResetNotice] = useState(false);
   const [query, setQuery] = useState("");
   const trainer = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const complete = step >= lesson.steps.length;
   const activeStep = lesson.steps[step];
   const target = activeStep?.target;
@@ -207,13 +219,52 @@ export default function App() {
   const percent = Math.round(
     (progress.completed.length / lessons.length) * 100,
   );
+  const nextIncomplete = nextIncompleteLessonIndex(
+    lessonIds,
+    progress.completed,
+    index,
+  );
+  const hasProgress =
+    progress.completed.length > 0 ||
+    progress.keys > 0 ||
+    progress.days.length > 0 ||
+    progress.current !== lessons[0].id;
+  const trimmedQuery = query.trim();
+  const matchedNvimLessons = lessons
+    .filter((l) => l.course === "nvim")
+    .filter((l) =>
+      matchesCheatSheetQuery(
+        `${l.subtitle} ${l.title} ${l.keys.map((k) => `${k.key} ${k.label}`).join(" ")}`,
+        query,
+      ),
+    );
+  const matchedGhosttyRefs = ghosttyReference.filter((r) =>
+    matchesCheatSheetQuery(
+      `${r.label} ${r.key} ${r.action} ${r[os]} ${os === "linux" && r.linuxBinding ? r.linuxBinding : ""}`,
+      query,
+    ),
+  );
 
   useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === storageKey) setProgress(loadProgress());
+    const syncStorage = (event: StorageEvent) => {
+      if (event.key === storageKey || event.key === null)
+        setProgress(loadProgress());
+      if (event.key === osStorageKey || event.key === null) setOs(loadOs());
     };
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    const syncHash = () => {
+      if (window.location.hash === "#main") return;
+      setPage(parsePageHash(window.location.hash));
+      setResetConfirm(false);
+      setResetNotice(false);
+    };
+    window.addEventListener("storage", syncStorage);
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    return () => {
+      window.removeEventListener("storage", syncStorage);
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
   }, []);
 
   useEffect(() => {
@@ -232,7 +283,31 @@ export default function App() {
     };
   }, []);
 
-  function persist(next: Progress, replace = false) {
+  function navigate(nextPage: PageId) {
+    if (nextPage !== page) window.scrollTo({ top: 0 });
+    setPage(nextPage);
+    setMobileNav(false);
+    setResetConfirm(false);
+    setResetNotice(false);
+    const targetHash = nextPage === "learn" ? "" : `#${nextPage}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(
+        null,
+        "",
+        targetHash || window.location.pathname + window.location.search,
+      );
+    }
+  }
+
+  function changeOs(nextOs: OsPreference) {
+    setOs(nextOs);
+    try {
+      localStorage.setItem(osStorageKey, nextOs);
+    } catch {
+      // Ignore storage errors for optional UI preference.
+    }
+  }
+  function persist(next: Progress, replace = false): boolean {
     const merged = replace
       ? next
       : mergeProgress(progress, loadProgress(), next);
@@ -240,9 +315,27 @@ export default function App() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(merged));
       setSaveError(false);
+      return true;
     } catch {
       setSaveError(true);
+      return false;
     }
+  }
+
+  function resetAllProgress() {
+    const first = lessons[0];
+    setIndex(0);
+    setVim(createVim(first.lines, first.row, first.col));
+    setTerminal(createTerminal());
+    setStep(0);
+    setRunning(false);
+    setHint(false);
+    setKeyboardNotice(undefined);
+    setHistory([]);
+    setResetConfirm(false);
+    const saved = persist(freshProgress(), true);
+    setResetNotice(saved);
+    window.scrollTo({ top: 0 });
   }
 
   function selectLesson(next: number) {
@@ -253,9 +346,9 @@ export default function App() {
     setStep(0);
     setRunning(false);
     setHint(false);
+    setKeyboardNotice(undefined);
     setHistory([]);
-    setPage("learn");
-    setMobileNav(false);
+    navigate("learn");
     persist({ ...progress, current: selected.id });
   }
 
@@ -370,7 +463,16 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <a href="#main" className="skip-link">
+      <a
+        href="#main"
+        className="skip-link"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.getElementById("main");
+          main?.focus();
+          main?.scrollIntoView();
+        }}
+      >
         メインへスキップ
       </a>
       {mobileNav && (
@@ -386,7 +488,7 @@ export default function App() {
           href="#"
           onClick={(e) => {
             e.preventDefault();
-            setPage("learn");
+            navigate("learn");
           }}
         >
           <span className="brand-mark">
@@ -401,10 +503,7 @@ export default function App() {
         <nav aria-label="メインナビゲーション" className="main-nav">
           <button
             className={page === "learn" ? "nav-active" : ""}
-            onClick={() => {
-              setPage("learn");
-              setMobileNav(false);
-            }}
+            onClick={() => navigate("learn")}
           >
             <BookOpen size={18} />
             学習コース
@@ -412,20 +511,14 @@ export default function App() {
           </button>
           <button
             className={page === "reference" ? "nav-active" : ""}
-            onClick={() => {
-              setPage("reference");
-              setMobileNav(false);
-            }}
+            onClick={() => navigate("reference")}
           >
             <Keyboard size={18} />
             チートシート
           </button>
           <button
             className={page === "progress" ? "nav-active" : ""}
-            onClick={() => {
-              setPage("progress");
-              setMobileNav(false);
-            }}
+            onClick={() => navigate("progress")}
           >
             <Target size={18} />
             学習の記録
@@ -537,7 +630,7 @@ export default function App() {
             <span className="profile-avatar">H</span>
           </div>
         </header>
-        <main id="main">
+        <main id="main" tabIndex={-1}>
           {saveError && (
             <div className="storage-warning" role="status">
               このブラウザでは進捗を保存できません。この画面を開いている間は練習できます。
@@ -954,14 +1047,16 @@ export default function App() {
                         <button
                           className="primary-button"
                           onClick={() =>
-                            index < lessons.length - 1
-                              ? selectLesson(index + 1)
-                              : setPage("progress")
+                            nextIncomplete === -1
+                              ? navigate("progress")
+                              : selectLesson(nextIncomplete)
                           }
                         >
-                          {index < lessons.length - 1
-                            ? "次のレッスンへ"
-                            : "学習の記録を見る"}
+                          {nextIncomplete === -1
+                            ? "学習の記録を見る"
+                            : nextIncomplete === index + 1
+                              ? "次のレッスンへ"
+                              : "未完了のレッスンへ"}
                           <ArrowRight size={16} />
                         </button>
                         <button
@@ -1028,7 +1123,7 @@ export default function App() {
                           aria-label="Ghostty の OS"
                           value={os}
                           onChange={(e) =>
-                            setOs(e.target.value as "mac" | "linux")
+                            changeOs(e.target.value as OsPreference)
                           }
                         >
                           <option value="mac">macOS</option>
@@ -1091,92 +1186,124 @@ export default function App() {
                 <label>
                   <Keyboard size={17} />
                   <input
+                    ref={searchInput}
                     placeholder="操作やキーを検索…"
                     aria-label="チートシートを検索"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
+                  {query && (
+                    <button
+                      type="button"
+                      className="search-clear"
+                      aria-label="検索をクリア"
+                      onClick={() => {
+                        setQuery("");
+                        searchInput.current?.focus();
+                      }}
+                    >
+                      <X size={14} />
+                    </button>
+                  )}
                 </label>
                 <select
                   aria-label="実機の OS"
                   value={os}
-                  onChange={(e) => setOs(e.target.value as "mac" | "linux")}
+                  onChange={(e) => changeOs(e.target.value as OsPreference)}
                 >
                   <option value="mac">macOS</option>
                   <option value="linux">Linux</option>
                 </select>
               </div>
-              <h2>
-                <Command size={22} />
-                Neovim
-              </h2>
-              <div className="reference-grid">
-                {lessons
-                  .filter((l) => l.course === "nvim")
-                  .filter((l) =>
-                    `${l.subtitle} ${l.keys.map((k) => k.key + k.label).join(" ")}`
-                      .toLowerCase()
-                      .includes(query.toLowerCase()),
-                  )
-                  .map((l) => (
-                    <section className="reference-card" key={l.id}>
-                      <h3>
-                        {l.subtitle}
-                        <button
-                          onClick={() => selectLesson(lessons.indexOf(l))}
-                          aria-label={`${l.subtitle}を練習`}
-                        >
-                          <ArrowRight size={16} />
-                        </button>
-                      </h3>
-                      {l.keys.map((k) => (
-                        <div key={k.key}>
-                          <span>{k.label}</span>
-                          <kbd>{k.key}</kbd>
-                        </div>
-                      ))}
-                    </section>
-                  ))}
-              </div>
-              <h2>
-                <Ghost small />
-                Ghostty
-              </h2>
-              <p className="reference-note">
-                実機の標準キーと、この道場の練習キーは異なります。実際の設定は{" "}
-                <code>ghostty +list-keybinds</code> で確認できます。
-              </p>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>操作</th>
-                      <th>実機（{os === "mac" ? "macOS" : "Linux"}）</th>
-                      <th>練習キー</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ghosttyReference
-                      .filter((r) =>
-                        `${r.label} ${r.key} ${r.action}`.includes(query),
-                      )
-                      .map((r) => (
-                        <tr key={r.key}>
-                          <td>
-                            {r.label}
-                            <code>{r.action}</code>
-                          </td>
-                          <td>
-                            <GhosttyRealKey binding={r} os={os} />
-                          </td>
-                          <td>
-                            <kbd>{r.key}</kbd>
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              </div>
+              {matchedNvimLessons.length === 0 &&
+              matchedGhosttyRefs.length === 0 ? (
+                <div className="reference-empty" role="status">
+                  <p>
+                    「{trimmedQuery}」に一致する操作は見つかりませんでした。
+                  </p>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => {
+                      setQuery("");
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    検索をクリア
+                  </button>
+                </div>
+              ) : (
+                <>
+                  {matchedNvimLessons.length > 0 && (
+                    <>
+                      <h2>
+                        <Command size={22} />
+                        Neovim
+                      </h2>
+                      <div className="reference-grid">
+                        {matchedNvimLessons.map((l) => (
+                          <section className="reference-card" key={l.id}>
+                            <h3>
+                              {l.subtitle}
+                              <button
+                                onClick={() => selectLesson(lessons.indexOf(l))}
+                                aria-label={`${l.subtitle}を練習`}
+                              >
+                                <ArrowRight size={16} />
+                              </button>
+                            </h3>
+                            {l.keys.map((k) => (
+                              <div key={k.key}>
+                                <span>{k.label}</span>
+                                <kbd>{k.key}</kbd>
+                              </div>
+                            ))}
+                          </section>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {matchedGhosttyRefs.length > 0 && (
+                    <>
+                      <h2>
+                        <Ghost small />
+                        Ghostty
+                      </h2>
+                      <p className="reference-note">
+                        実機の標準キーと、この道場の練習キーは異なります。実際の設定は{" "}
+                        <code>ghostty +list-keybinds</code> で確認できます。
+                      </p>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>操作</th>
+                              <th>実機（{os === "mac" ? "macOS" : "Linux"}）</th>
+                              <th>練習キー</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {matchedGhosttyRefs.map((r) => (
+                              <tr key={r.key}>
+                                <td>
+                                  {r.label}
+                                  <code>{r.action}</code>
+                                </td>
+                                <td>
+                                  <GhosttyRealKey binding={r} os={os} />
+                                </td>
+                                <td>
+                                  <kbd>{r.key}</kbd>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
               <p className="source-links">
                 公式ドキュメント：
                 <a
@@ -1200,6 +1327,11 @@ export default function App() {
               <div className="eyebrow">SMALL STEPS, REAL PROGRESS</div>
               <h1>積み重ねた、小さな一歩。</h1>
               <p>誰かと比べなくていい。昨日の自分より、ひとつできれば。</p>
+              {resetNotice && (
+                <div className="reset-notice" role="status">
+                  学習記録をリセットしました。ここからまた始められます。
+                </div>
+              )}
               <div className="stats-grid">
                 <section>
                   <Trophy size={24} />
@@ -1249,6 +1381,11 @@ export default function App() {
                       {l.subtitle}
                       <small>
                         {l.course === "nvim" ? "Neovim" : "Ghostty"}
+                        {hasProgress &&
+                          l.id === progress.current &&
+                          !progress.completed.includes(l.id) && (
+                            <span className="current-badge">前回の続き</span>
+                          )}
                       </small>
                     </span>
                     <span>
@@ -1270,11 +1407,7 @@ export default function App() {
                   </p>
                   <button
                     className="danger-button"
-                    onClick={() => {
-                      setResetConfirm(false);
-                      selectLesson(0);
-                      persist(freshProgress(), true);
-                    }}
+                    onClick={resetAllProgress}
                   >
                     記録を削除する
                   </button>
@@ -1288,6 +1421,7 @@ export default function App() {
               ) : (
                 <button
                   className="text-button reset-button"
+                  disabled={!hasProgress}
                   onClick={() => setResetConfirm(true)}
                 >
                   <RotateCcw size={14} />
