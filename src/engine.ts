@@ -2,7 +2,9 @@ export type Mode = "normal" | "insert" | "command" | "search";
 export type Snapshot = { lines: string[]; row: number; col: number };
 export type VimState = Snapshot & {
   mode: Mode;
+  curswant: number;
   pending: string;
+  lastAction: string;
   input: string;
   search: string;
   history: Snapshot[];
@@ -19,7 +21,9 @@ export function createVim(lines: string[], row = 0, col = 0): VimState {
     row,
     col,
     mode: "normal",
+    curswant: col,
     pending: "",
+    lastAction: "",
     input: "",
     search: "",
     history: [],
@@ -60,16 +64,25 @@ function find(s: VimState, query: string) {
   const hit =
     matches.find((m) => m.row > s.row || (m.row === s.row && m.col > s.col)) ||
     matches[0];
-  if (hit) Object.assign(s, hit);
+  if (hit) Object.assign(s, hit, { curswant: hit.col });
   else s.message = `見つかりません: ${query}`;
+  return hit;
 }
 
 /** Apply one browser-independent key, preserving snapshots for undo. */
 export function vimKey(previous: VimState, key: string): VimState {
-  const s: VimState = { ...previous, lines: [...previous.lines], message: "" };
+  const s: VimState = {
+    ...previous,
+    lines: [...previous.lines],
+    lastAction: "",
+    message: "",
+  };
   if (s.exited) return s;
   if (key === "Escape") {
-    if (s.mode === "insert") s.col = Math.max(0, s.col - 1);
+    if (s.mode === "insert") {
+      s.col = Math.max(0, s.col - 1);
+      s.curswant = s.col;
+    }
     s.mode = "normal";
     s.pending = "";
     s.input = "";
@@ -126,12 +139,18 @@ export function vimKey(previous: VimState, key: string): VimState {
     }
     return s;
   }
+  if (s.pending.endsWith("g") && key !== "g") {
+    s.pending = "";
+    return s;
+  }
   if (/^[1-9]$/.test(key) || (key === "0" && /^\d+$/.test(s.pending))) {
     s.pending = (s.pending + key).slice(0, 3);
     return s;
   }
   const hadCount = /^\d/.test(s.pending);
-  const count = Math.min(99, parseInt(s.pending) || 1);
+  const requestedCount = parseInt(s.pending) || 1;
+  const count = Math.min(99, requestedCount);
+  const countPrefix = hadCount ? String(requestedCount) : "";
   const prefix = s.pending.replace(/^\d+/, "");
   s.pending = "";
   if (key === "d" && prefix !== "d") {
@@ -139,7 +158,7 @@ export function vimKey(previous: VimState, key: string): VimState {
     return s;
   }
   if (key === "g" && prefix !== "g") {
-    s.pending = "g";
+    s.pending = `${countPrefix}g`;
     return s;
   }
   switch (key) {
@@ -150,26 +169,29 @@ export function vimKey(previous: VimState, key: string): VimState {
       s.col += count;
       break;
     case "j":
-      s.row += count;
-      break;
     case "k":
-      s.row -= count;
+      s.row += key === "j" ? count : -count;
+      s.col = s.curswant;
+      s.lastAction = countPrefix + key;
       break;
     case "0":
       s.col = 0;
       break;
     case "$":
       s.col = s.lines[s.row].length - 1;
+      s.curswant = Infinity;
       break;
     case "g":
       if (prefix === "g") {
-        s.row = 0;
-        s.col = 0;
+        s.row = requestedCount - 1;
+        s.col = s.curswant;
+        s.lastAction = countPrefix + "gg";
       }
       break;
     case "G":
-      s.row = hadCount ? count - 1 : s.lines.length - 1;
-      s.col = 0;
+      s.row = hadCount ? requestedCount - 1 : s.lines.length - 1;
+      s.col = s.curswant;
+      s.lastAction = countPrefix + key;
       break;
     case "w":
     case "b":
@@ -246,7 +268,7 @@ export function vimKey(previous: VimState, key: string): VimState {
       s.input = "";
       break;
     case "n":
-      find(s, s.search);
+      if (find(s, s.search)) s.lastAction = countPrefix + key;
       break;
     case ":":
       s.mode = "command";
@@ -255,7 +277,16 @@ export function vimKey(previous: VimState, key: string): VimState {
     default:
       s.message = "ヒントのキーを試してみよう。失敗しても大丈夫。";
   }
-  return clamp(s);
+  clamp(s);
+  if (
+    ["h", "l", "0", "w", "b", "e"].includes(key) ||
+    (!s.lastAction &&
+      key !== "$" &&
+      (s.row !== previous.row || s.col !== previous.col))
+  ) {
+    s.curswant = s.col;
+  }
+  return s;
 }
 
 export type Pane =

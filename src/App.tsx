@@ -210,6 +210,7 @@ export default function App() {
   const trainer = useRef<HTMLDivElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const complete = step >= lesson.steps.length;
+  const acceptsPracticeInput = !complete || lesson.id === "search";
   const activeStep = lesson.steps[step];
   const target = activeStep?.target;
   const insertRecovery = lesson.id === "insert" && step === 1 && vim.mode === "normal";
@@ -353,7 +354,7 @@ export default function App() {
   }
 
   function input(key: string) {
-    if (complete) return;
+    if (!acceptsPracticeInput) return;
     setRunning(true);
     const nextVim = lesson.course === "nvim" ? vimKey(vim, key) : vim;
     const nextTerminal =
@@ -367,6 +368,8 @@ export default function App() {
     if (nextStep !== step) {
       setStep(nextStep);
       setHint(false);
+    } else if (lesson.id === "counts" && /^[0-9]*[jk]$/.test(nextVim.lastAction)) {
+      setHint(true);
     }
     const today = new Date().toLocaleDateString("sv-SE");
     persist({
@@ -374,14 +377,14 @@ export default function App() {
       keys: progress.keys + 1,
       days: [...new Set([...progress.days, today])],
       completed:
-        nextStep === lesson.steps.length
+        !complete && nextStep === lesson.steps.length
           ? [...new Set([...progress.completed, lesson.id])]
           : progress.completed,
     });
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target !== event.currentTarget || complete) return;
+    if (event.target !== event.currentTarget || !acceptsPracticeInput) return;
     const acceptsText =
       lesson.course === "nvim" &&
       (vim.mode === "insert" || vim.mode === "search");
@@ -444,7 +447,7 @@ export default function App() {
                     : k.key.split(""),
                 )
                 .concat(
-                  ["save", "search"].includes(lesson.id)
+                  lesson.id === "search"
                     ? [
                         "g",
                         "h",
@@ -456,7 +459,9 @@ export default function App() {
                         "Backspace",
                         "Esc",
                       ]
-                    : [],
+                    : lesson.id === "save"
+                      ? ["Enter", "Backspace", "Esc"]
+                      : [],
                 ),
             ),
           ];
@@ -777,7 +782,7 @@ export default function App() {
                     onKeyDown={onKeyDown}
                     onKeyUp={(e) => {
                       if (
-                        !complete &&
+                        acceptsPracticeInput &&
                         e.target === e.currentTarget &&
                         e.key === "CapsLock"
                       )
@@ -819,7 +824,7 @@ export default function App() {
                               <span className="exit-prompt">
                                 ➜ ~/dojo <i />
                               </span>
-                              {!complete && (
+                              {acceptsPracticeInput && (
                                 <button
                                   className="resume-button"
                                   onClick={() => {
