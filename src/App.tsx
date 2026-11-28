@@ -35,7 +35,7 @@ import {
   vimKey,
 } from "./engine";
 import type { Pane } from "./engine";
-import { ghosttyReference, lessons } from "./lessons";
+import { advanceLessonStep, ghosttyReference, lessons } from "./lessons";
 import { mergeProgress } from "./progress";
 import type { Progress } from "./progress";
 
@@ -173,6 +173,12 @@ export default function App() {
   const [query, setQuery] = useState("");
   const trainer = useRef<HTMLDivElement>(null);
   const complete = step >= lesson.steps.length;
+  const activeStep = lesson.steps[step];
+  const target = activeStep?.target;
+  const insertRecovery = lesson.id === "insert" && step === 1 && vim.mode === "normal";
+  const lessonPrompt = insertRecovery
+    ? "入力に戻るには i（カーソルの前）か a（後ろ）を押してください。"
+    : activeStep?.text;
   const percent = Math.round(
     (progress.completed.length / lessons.length) * 100,
   );
@@ -221,9 +227,9 @@ export default function App() {
     setVim(nextVim);
     setTerminal(nextTerminal);
     setHistory((h) => [...h.slice(-7), key]);
-    const passed = lesson.steps[step].check(nextVim, nextTerminal);
-    if (passed) {
-      setStep(step + 1);
+    const nextStep = advanceLessonStep(lesson, step, nextVim, nextTerminal);
+    if (nextStep !== step) {
+      setStep(nextStep);
       setHint(false);
     }
     const today = new Date().toLocaleDateString("sv-SE");
@@ -232,7 +238,7 @@ export default function App() {
       keys: progress.keys + 1,
       days: [...new Set([...progress.days, today])],
       completed:
-        passed && step + 1 === lesson.steps.length
+        nextStep === lesson.steps.length
           ? [...new Set([...progress.completed, lesson.id])]
           : progress.completed,
     });
@@ -250,6 +256,11 @@ export default function App() {
       event.key === "Shift"
     )
       return;
+    if (!complete && lesson.id === "motions" && event.key.startsWith("Arrow")) {
+      event.preventDefault();
+      setVim({ ...vim, message: "ここでは矢印キーの代わりに h・j・k・l を使います。" });
+      return;
+    }
     if (
       event.key.length === 1 ||
       ["Escape", "Enter", "Backspace"].includes(event.key)
@@ -265,8 +276,8 @@ export default function App() {
   }
 
   const modeName = {
-    normal: "NORMAL",
-    insert: "INSERT",
+    normal: lesson.id === "insert" ? "NORMAL（操作）" : "NORMAL",
+    insert: lesson.id === "insert" ? "INSERT（入力）" : "INSERT",
     command: "COMMAND",
     search: "SEARCH",
   }[vim.mode];
@@ -276,6 +287,7 @@ export default function App() {
       : lesson.id === "insert"
         ? [
             "i",
+            "a",
             "H",
             "e",
             "l",
@@ -608,14 +620,21 @@ export default function App() {
                       </span>
                     </div>
                     <button
-                      className="icon-button"
+                      className={lesson.beginner ? "practice-reset" : "icon-button"}
                       title="このレッスンをやり直す"
                       aria-label="このレッスンをやり直す"
                       onClick={() => selectLesson(index)}
                     >
                       <RotateCcw size={16} />
+                      {lesson.beginner && "最初から"}
                     </button>
                   </div>
+                  {lesson.beginner && !complete && (
+                    <div className="practice-instruction" role="status">
+                      <span>手順 {step + 1}/{lesson.steps.length}</span>
+                      {lessonPrompt}
+                    </div>
+                  )}
                   <div
                     className={`trainer ${focused ? "trainer-focused" : ""} ${complete ? "trainer-complete" : ""}`}
                     ref={trainer}
@@ -689,18 +708,7 @@ export default function App() {
                                         <span
                                           key={col}
                                           className={`${row === vim.row && col === vim.col ? `cursor cursor-${vim.mode}` : ""} ${
-                                            lesson.id === "motions" &&
-                                            !complete &&
-                                            [
-                                              [0, 3],
-                                              [2, 3],
-                                              [2, 1],
-                                              [1, 1],
-                                            ][step]?.every(
-                                              (value, axis) =>
-                                                value ===
-                                                (axis === 0 ? row : col),
-                                            )
+                                            target?.row === row && target.col === col
                                               ? "target-cell"
                                               : ""
                                           }`}
@@ -749,6 +757,8 @@ export default function App() {
                             vim.message ||
                             (complete
                               ? "よくできました！"
+                              : lesson.id === "edit" && vim.pending === "d"
+                                ? "d をもう一度押すと、この行を削除します。Esc でキャンセルできます。"
                               : "Tab で練習エリアから移動できます")
                           )}
                         </div>
@@ -822,7 +832,7 @@ export default function App() {
                         <button
                           key={key}
                           onClick={() => tap(key)}
-                          aria-label={`${key === " " ? "空白" : key} を入力`}
+                          aria-label={`${key === "Space" ? "空白（Space）" : key} を入力`}
                         >
                           <kbd>{key}</kbd>
                         </button>
@@ -905,6 +915,7 @@ export default function App() {
                           {lesson.steps.map((s, i) => (
                             <li
                               key={s.text}
+                              aria-current={i === step ? "step" : undefined}
                               className={
                                 i < step
                                   ? "step-done"
@@ -923,6 +934,9 @@ export default function App() {
                         <button
                           className="hint-button"
                           onClick={() => setHint(!hint)}
+                          onMouseDown={(event) => {
+                            if (lesson.beginner && focused) event.preventDefault();
+                          }}
                           aria-expanded={hint}
                         >
                           <Lightbulb size={15} />

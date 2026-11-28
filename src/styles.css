@@ -704,6 +704,33 @@ main {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   cursor: text;
 }
+.practice-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px;
+  color: var(--text-muted);
+  font-size: 10px;
+}
+.practice-reset:hover {
+  color: var(--accent);
+}
+.practice-instruction {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.practice-instruction > span {
+  flex-shrink: 0;
+  color: var(--accent);
+  font-weight: 700;
+}
 .trainer-focused {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
@@ -779,9 +806,9 @@ main {
   box-shadow: -2px 0 0 var(--cursor);
 }
 .target-cell:not(.cursor) {
-  background: var(--editor-border);
-  color: var(--cursor);
-  box-shadow: inset 0 -2px var(--accent);
+  color: #ffe08a;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
 }
 .empty-line {
   padding-left: 20px;

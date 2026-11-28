@@ -6,7 +6,7 @@ import {
   terminalKey,
   paneIds,
 } from "./engine";
-import { lessons } from "./lessons";
+import { advanceLessonStep, lessons } from "./lessons";
 
 const solutions: Record<string, string[][]> = {
   motions: [["l", "l", "l"], ["j", "j"], ["h", "h"], ["k"]],
@@ -47,6 +47,45 @@ describe("every published lesson is achievable with its advertised keys", () => 
 });
 
 describe("editing behavior", () => {
+  it("requires the exact insert text on Escape even after it has been entered once", () => {
+    const lesson = lessons.find(({ id }) => id === "insert")!;
+    const terminal = createTerminal();
+    let vim = createVim(lesson.lines);
+    let step = 0;
+    const press = (...keys: string[]) => {
+      for (const key of keys) {
+        vim = vimKey(vim, key);
+        step = advanceLessonStep(lesson, step, vim, terminal);
+      }
+    };
+    press("i", ..."Hello, Vim!");
+    expect(step).toBe(2);
+    press("Backspace", "Escape");
+    expect(step).toBe(1);
+    expect(vim.lines).toEqual(["Hello, Vim"]);
+    press("a", "!", "Escape");
+    expect(step).toBe(3);
+  });
+
+  it("does not accept deleting the target line if another line was also changed", () => {
+    const lesson = lessons.find(({ id }) => id === "edit")!;
+    const terminal = createTerminal();
+    let vim = createVim(lesson.lines, lesson.row, lesson.col);
+    let step = 0;
+    for (const key of "xuxjdd") {
+      vim = vimKey(vim, key);
+      step = advanceLessonStep(lesson, step, vim, terminal);
+    }
+    expect(vim.lines).toEqual(["hello", "keep learning"]);
+    expect(step).toBe(3);
+    for (const key of "uujdd") {
+      vim = vimKey(vim, key);
+      step = advanceLessonStep(lesson, step, vim, terminal);
+    }
+    expect(vim.lines).toEqual(["hello!", "keep learning"]);
+    expect(step).toBe(4);
+  });
+
   it("groups an insert session into one undo and keeps the cursor inside the buffer", () => {
     let s = createVim(["hello"]);
     for (const key of ["A", ..." world", "Enter", ..."new line", "Escape"])
