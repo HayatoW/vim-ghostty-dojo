@@ -125,7 +125,7 @@ export const lessons: Lesson[] = [
       { key: "Esc", label: "操作モードへ" },
       { key: "a", label: "カーソルの後へ入力" },
     ],
-    tip: "半角英数で入力します。入力を間違えたら Backspace で消せます。Esc を早く押したら、i（カーソルの前）か a（後ろ）で入力に戻れます。",
+    tip: "半角英数で入力します。入力を間違えたら Backspace で消せます。文の途中で Esc を押したら、a でカーソルの文字の後ろから入力を続けられます。",
     lines: [""],
     steps: [
       {

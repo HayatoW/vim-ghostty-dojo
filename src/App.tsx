@@ -177,7 +177,7 @@ export default function App() {
   const target = activeStep?.target;
   const insertRecovery = lesson.id === "insert" && step === 1 && vim.mode === "normal";
   const lessonPrompt = insertRecovery
-    ? "入力に戻るには i（カーソルの前）か a（後ろ）を押してください。"
+    ? "a を押して、カーソルの文字の後ろから入力を続けてください。"
     : activeStep?.text;
   const percent = Math.round(
     (progress.completed.length / lessons.length) * 100,
@@ -286,7 +286,7 @@ export default function App() {
       ? lesson.keys.map((k) => k.key)
       : lesson.id === "insert"
         ? [
-            "i",
+            ...(insertRecovery ? [] : ["i"]),
             "a",
             "H",
             "e",

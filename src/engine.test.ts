@@ -47,6 +47,15 @@ describe("every published lesson is achievable with its advertised keys", () => 
 });
 
 describe("editing behavior", () => {
+  it("continues after the last typed character with a after an early Escape", () => {
+    const vim = ["i", ..."Hello", "Escape"].reduce(vimKey, createVim([""]));
+    expect(vim.col).toBe(4);
+
+    const suffix = [...", Vim!", "Escape"];
+    expect(["a", ...suffix].reduce(vimKey, vim).lines).toEqual(["Hello, Vim!"]);
+    expect(["i", ...suffix].reduce(vimKey, vim).lines).toEqual(["Hell, Vim!o"]);
+  });
+
   it("requires the exact insert text on Escape even after it has been entered once", () => {
     const lesson = lessons.find(({ id }) => id === "insert")!;
     const terminal = createTerminal();
