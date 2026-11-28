@@ -6,7 +6,7 @@ import {
   terminalKey,
   paneIds,
 } from "./engine";
-import { ghosttyLessonKey, lessons } from "./lessons";
+import { advanceLessonStep, ghosttyLessonKey, lessons } from "./lessons";
 
 const solutions: Record<string, string[][]> = {
   motions: [["l", "l", "l"], ["j", "j"], ["h", "h"], ["k"]],
@@ -30,15 +30,22 @@ describe("every published lesson is achievable with its advertised keys", () => 
     it(`${lesson.id}: validates each real intermediate goal`, () => {
       let vim = createVim(lesson.lines, lesson.row, lesson.col);
       let terminal = createTerminal();
+      let currentStep = 0;
       expect(solutions[lesson.id]).toHaveLength(lesson.steps.length);
       lesson.steps.forEach((step, index) => {
         expect(
           step.check(vim, terminal),
           `goal ${index + 1} must require an action`,
         ).toBe(false);
-        for (const key of solutions[lesson.id][index]) {
+        const keys = solutions[lesson.id][index];
+        for (const [keyIndex, key] of keys.entries()) {
           if (lesson.course === "nvim") vim = vimKey(vim, key);
-          else terminal = ghosttyLessonKey(lesson, index, terminal, key);
+          else terminal = ghosttyLessonKey(lesson, currentStep, terminal, key);
+          currentStep = advanceLessonStep(lesson, currentStep, vim, terminal);
+          expect(
+            currentStep,
+            `goal ${index + 1}: ${step.text} (after key ${keyIndex + 1}: ${key})`,
+          ).toBe(keyIndex === keys.length - 1 ? index + 1 : index);
         }
         expect(step.check(vim, terminal), step.text).toBe(true);
       });
@@ -47,6 +54,75 @@ describe("every published lesson is achievable with its advertised keys", () => 
 });
 
 describe("editing behavior", () => {
+  it("continues after the last typed character with a after an early Escape", () => {
+    const vim = ["i", ..."Hello", "Escape"].reduce(vimKey, createVim([""]));
+    expect(vim.col).toBe(4);
+
+    const suffix = [...", Vim!", "Escape"];
+    expect(["a", ...suffix].reduce(vimKey, vim).lines).toEqual(["Hello, Vim!"]);
+    expect(["i", ...suffix].reduce(vimKey, vim).lines).toEqual(["Hell, Vim!o"]);
+  });
+
+  it("requires the exact insert text on Escape even after it has been entered once", () => {
+    const lesson = lessons.find(({ id }) => id === "insert")!;
+    const terminal = createTerminal();
+    let vim = createVim(lesson.lines);
+    let step = 0;
+    const press = (...keys: string[]) => {
+      for (const key of keys) {
+        vim = vimKey(vim, key);
+        step = advanceLessonStep(lesson, step, vim, terminal);
+      }
+    };
+    press("i", ..."Hello, Vim!");
+    expect(step).toBe(2);
+    press("Backspace", "Escape");
+    expect(step).toBe(1);
+    expect(vim.lines).toEqual(["Hello, Vim"]);
+    press("a", "!", "Escape");
+    expect(step).toBe(3);
+  });
+
+  it("does not accept deleting the target line if another line was also changed", () => {
+    const lesson = lessons.find(({ id }) => id === "edit")!;
+    const terminal = createTerminal();
+    let vim = createVim(lesson.lines, lesson.row, lesson.col);
+    let step = 0;
+    for (const key of "xuxjdd") {
+      vim = vimKey(vim, key);
+      step = advanceLessonStep(lesson, step, vim, terminal);
+    }
+    expect(vim.lines).toEqual(["hello", "keep learning"]);
+    expect(step).toBe(3);
+    for (const key of "uujdd") {
+      vim = vimKey(vim, key);
+      step = advanceLessonStep(lesson, step, vim, terminal);
+    }
+    expect(vim.lines).toEqual(["hello!", "keep learning"]);
+    expect(step).toBe(4);
+  });
+
+  it("recovers from deleting the third line using advertised edit keys", () => {
+    const lesson = lessons.find(({ id }) => id === "edit")!;
+    const terminal = createTerminal();
+    const keys = lesson.keys.flatMap(({ key }) => key.split(""));
+    let vim = createVim(lesson.lines, lesson.row, lesson.col);
+    let step = 0;
+    const press = (sequence: string) => {
+      for (const key of sequence) {
+        expect(keys).toContain(key);
+        vim = vimKey(vim, key);
+        step = advanceLessonStep(lesson, step, vim, terminal);
+      }
+    };
+    press("xujjddu");
+    expect(step).toBe(3);
+    expect(vim.row).toBe(2);
+    press("kdd");
+    expect(step).toBe(4);
+    expect(vim.lines).toEqual(["hello!", "keep learning"]);
+  });
+
   it("groups an insert session into one undo and keeps the cursor inside the buffer", () => {
     let s = createVim(["hello"]);
     for (const key of ["A", ..." world", "Enter", ..."new line", "Escape"])

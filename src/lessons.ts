@@ -5,6 +5,7 @@ type Step = {
   text: string;
   hint: string;
   check: (vim: VimState, terminal: TerminalState) => boolean;
+  target?: { row: number; col: number };
   practiceKey?: string;
 };
 export type Lesson = {
@@ -16,13 +17,28 @@ export type Lesson = {
   description: string;
   keys: { key: string; label: string }[];
   tip: string;
+  beginner?: true;
   lines: string[];
   row?: number;
   col?: number;
   steps: Step[];
 };
-const position = (row: number, col: number) => (v: VimState) =>
-  v.row === row && v.col === col;
+const position = (row: number, col: number) => ({
+  target: { row, col },
+  check: (v: VimState) => v.row === row && v.col === col,
+});
+const insertText = "Hello, Vim!";
+const hasInsertText = (v: VimState) => v.lines.join("\n") === insertText;
+
+export function advanceLessonStep(
+  lesson: Lesson,
+  step: number,
+  vim: VimState,
+  terminal: TerminalState,
+) {
+  if (lesson.id === "insert" && step === 2 && !hasInsertText(vim)) return 1;
+  return lesson.steps[step]?.check(vim, terminal) ? step + 1 : step;
+}
 
 function ghosttyStep(
   practiceKey: string,
@@ -53,11 +69,12 @@ export const lessons: Lesson[] = [
   {
     id: "motions",
     course: "nvim",
+    beginner: true,
     title: "ホームポジションから、一歩。",
     subtitle: "カーソル移動",
     minutes: 3,
     description:
-      "矢印キーは、ひと休み。h・j・k・l の4つで、指をホームポジションに置いたまま自由に移動しましょう。",
+      "光っている文字がカーソル、黄色い枠が移動先です。この練習では矢印キーの代わりに h・j・k・l を使います。",
     keys: [
       { key: "h", label: "左へ" },
       { key: "j", label: "下へ" },
@@ -73,22 +90,23 @@ export const lessons: Lesson[] = [
     ],
     steps: [
       {
-        text: "l を3回押して、右の目印へ移動",
-        hint: "l → l → l",
-        check: position(0, 3),
+        text: "小文字の l（エル）を3回押して、右の目印へ",
+        hint: "l → l → l（数字の 1 ではなく、アルファベットの小文字のエル）",
+        ...position(0, 3),
       },
       {
         text: "j を2回押して、2行下へ移動",
         hint: "j → j",
-        check: position(2, 3),
+        ...position(2, 3),
       },
-      { text: "h を2回押して、左へ移動", hint: "h → h", check: position(2, 1) },
-      { text: "k を1回押して、上へ移動", hint: "k", check: position(1, 1) },
+      { text: "h を2回押して、左へ移動", hint: "h → h", ...position(2, 1) },
+      { text: "k を1回押して、上へ移動", hint: "k", ...position(1, 1) },
     ],
   },
   {
     id: "words",
     course: "nvim",
+    beginner: true,
     title: "文字ではなく、単語で進もう。",
     subtitle: "単語・行の移動",
     minutes: 3,
@@ -101,27 +119,28 @@ export const lessons: Lesson[] = [
       { key: "0", label: "行頭へ" },
       { key: "$", label: "行末へ" },
     ],
-    tip: "w は次の単語の先頭、e は単語の末尾。同じ「進む」でも着地点が違います。",
+    tip: "w は次の単語の先頭、e は単語の末尾。進みすぎたら w・b で前後に移動するか、0（ゼロ）で行頭に戻れます。",
     lines: ["small steps make strong habits"],
     steps: [
-      { text: "w で steps の先頭へ", hint: "w", check: position(0, 6) },
-      { text: "e で steps の末尾へ", hint: "e", check: position(0, 10) },
-      { text: "b で steps の先頭に戻る", hint: "b", check: position(0, 6) },
+      { text: "w で steps の先頭へ", hint: "w", ...position(0, 6) },
+      { text: "e で steps の末尾へ", hint: "e", ...position(0, 10) },
+      { text: "b で steps の先頭に戻る", hint: "b", ...position(0, 6) },
       {
-        text: "$ で行末へジャンプ",
-        hint: "$（Shift + 4）",
-        check: position(0, 29),
+        text: "Shift + 4（$）で行末へ。画面の $ キーでも OK",
+        hint: "Shift を押したまま 4 を押します。$ の位置が違う配列なら、$ を入力できるキーを使ってください。",
+        ...position(0, 29),
       },
       {
         text: "0 で行頭に戻る",
         hint: "0（数字のゼロ）",
-        check: position(0, 0),
+        ...position(0, 0),
       },
     ],
   },
   {
     id: "insert",
     course: "nvim",
+    beginner: true,
     title: "モードを切り替えて、書く。",
     subtitle: "入力とモード",
     minutes: 4,
@@ -132,29 +151,30 @@ export const lessons: Lesson[] = [
       { key: "Esc", label: "操作モードへ" },
       { key: "a", label: "カーソルの後へ入力" },
     ],
-    tip: "困ったら、まず Esc。NORMAL モードに戻れば、いつでもやり直せます。英数入力で練習しよう。",
+    tip: "半角英数で入力します。入力を間違えたら Backspace で消せます。文の途中で Esc を押したら、a でカーソルの文字の後ろから入力を続けられます。",
     lines: [""],
     steps: [
       {
-        text: "i を押して INSERT モードへ",
+        text: "小文字の i を押して INSERT（入力）モードへ",
         hint: "i",
         check: (v) => v.mode === "insert",
       },
       {
-        text: "Hello, Vim! と入力する（英数入力）",
-        hint: "Hello, Vim!（大文字・空白もそのまま）",
-        check: (v) => v.lines.join("\n") === "Hello, Vim!",
+        text: `${insertText} と入力する（半角英数）`,
+        hint: "H と V は大文字。カンマの後に半角スペースを1つ入れ、最後は ! です。",
+        check: (v) => v.mode === "insert" && hasInsertText(v),
       },
       {
-        text: "Esc で NORMAL モードへ戻る",
+        text: "Esc で NORMAL（操作）モードへ戻る",
         hint: "Esc",
-        check: (v) => v.mode === "normal",
+        check: (v) => v.mode === "normal" && hasInsertText(v),
       },
     ],
   },
   {
     id: "edit",
     course: "nvim",
+    beginner: true,
     title: "消しても大丈夫。戻せるから。",
     subtitle: "削除と取り消し",
     minutes: 4,
@@ -164,6 +184,7 @@ export const lessons: Lesson[] = [
       { key: "x", label: "一文字削除" },
       { key: "u", label: "取り消し" },
       { key: "j", label: "下へ移動" },
+      { key: "k", label: "上へ移動" },
       { key: "dd", label: "一行削除" },
     ],
     tip: "dd のようにキーを2回押す操作は、同時押しではなく「順番に」押します。",
@@ -183,8 +204,8 @@ export const lessons: Lesson[] = [
       { text: "j で2行目に移動する", hint: "j", check: (v) => v.row === 1 },
       {
         text: "d を2回押して delete me の行を削除",
-        hint: "d → d",
-        check: (v) => v.lines.length === 2 && v.lines[1] === "keep learning",
+        hint: "違う行を消したら u で元に戻し、j（下）か k（上）で2行目に移動してから d → d。",
+        check: (v) => v.lines.join("\n") === "hello!\nkeep learning",
       },
     ],
   },
