@@ -1,0 +1,25 @@
+{
+  "name": "Vim & Ghostty Dojo",
+  "short_name": "Vim Dojo",
+  "description": "指先から、使いこなそう。Neovim と Ghostty の日本語レッスン。",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fcfcfc",
+  "theme_color": "#317cff",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
