@@ -36,6 +36,8 @@ import {
 } from "./engine";
 import type { Pane } from "./engine";
 import { advanceLessonStep, ghosttyReference, lessons } from "./lessons";
+import { readPracticeKey } from "./practiceKeys";
+import type { KeyboardNotice } from "./practiceKeys";
 import { mergeProgress } from "./progress";
 import type { Progress } from "./progress";
 
@@ -164,6 +166,7 @@ export default function App() {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [keyboardNotice, setKeyboardNotice] = useState<KeyboardNotice>();
   const [hint, setHint] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [mobileNav, setMobileNav] = useState(false);
@@ -189,6 +192,22 @@ export default function App() {
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  useEffect(() => {
+    const onWindowBlur = () => {
+      setFocused(false);
+      setKeyboardNotice(undefined);
+    };
+    const onWindowFocus = () => {
+      setFocused(document.activeElement === trainer.current);
+    };
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("focus", onWindowFocus);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
+    };
   }, []);
 
   function persist(next: Progress, replace = false) {
@@ -245,34 +264,33 @@ export default function App() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    // Never capture OS/browser shortcuts, IME composition, or keyboard navigation.
-    if (
-      event.target !== event.currentTarget ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.nativeEvent.isComposing ||
-      event.key === "Tab" ||
-      event.key === "Shift"
-    )
-      return;
-    if (!complete && lesson.id === "motions" && event.key.startsWith("Arrow")) {
+    if (event.target !== event.currentTarget || complete) return;
+    const acceptsText =
+      lesson.course === "nvim" &&
+      (vim.mode === "insert" || vim.mode === "search");
+    const result = readPracticeKey(
+      event.nativeEvent,
+      acceptsText,
+      lesson.id === "motions",
+    );
+    if (!result) return;
+    setKeyboardNotice(result.notice);
+    if (result.key !== undefined) {
       event.preventDefault();
-      setVim({ ...vim, message: "ここでは矢印キーの代わりに h・j・k・l を使います。" });
-      return;
-    }
-    if (
-      event.key.length === 1 ||
-      ["Escape", "Enter", "Backspace"].includes(event.key)
-    ) {
-      event.preventDefault();
-      input(event.key);
+      if (result.key.startsWith("Arrow")) {
+        setVim({
+          ...vim,
+          message: "ここでは矢印キーの代わりに h・j・k・l を使います。",
+        });
+      } else {
+        input(result.key);
+      }
     }
   }
 
-  function tap(key: string) {
+  function tap(key: string, pointerActivation: boolean) {
     input(key === "Esc" ? "Escape" : key === "Space" ? " " : key);
-    trainer.current?.focus();
+    if (pointerActivation) trainer.current?.focus({ preventScroll: true });
   }
 
   const modeName = {
@@ -640,13 +658,26 @@ export default function App() {
                     ref={trainer}
                     tabIndex={0}
                     onKeyDown={onKeyDown}
+                    onKeyUp={(e) => {
+                      if (
+                        !complete &&
+                        e.target === e.currentTarget &&
+                        e.key === "CapsLock"
+                      )
+                        setKeyboardNotice(
+                          e.getModifierState("CapsLock") ? "caps-lock" : undefined,
+                        );
+                    }}
                     onFocus={(e) => {
                       if (e.target === e.currentTarget) {
                         setFocused(true);
                         setRunning(true);
                       }
                     }}
-                    onBlur={() => setFocused(false)}
+                    onBlur={() => {
+                      setFocused(false);
+                      setKeyboardNotice(undefined);
+                    }}
                     aria-label={
                       lesson.course === "nvim"
                         ? "Neovim 練習エリア。クリックして英数キーで操作。Tab で移動できます。"
@@ -831,13 +862,20 @@ export default function App() {
                       {virtualKeys.map((key) => (
                         <button
                           key={key}
-                          onClick={() => tap(key)}
+                          onClick={(e) => tap(key, e.detail > 0)}
                           aria-label={`${key === "Space" ? "空白（Space）" : key} を入力`}
                         >
                           <kbd>{key}</kbd>
                         </button>
                       ))}
                     </div>
+                    <p className="keyboard-notice" role="status">
+                      {keyboardNotice === "ime"
+                        ? "日本語入力をオフにして、半角英数キーで練習してください。"
+                        : keyboardNotice === "caps-lock"
+                          ? "Caps Lock がオンです。練習キーは大文字と小文字を区別します。"
+                          : null}
+                    </p>
                     <div className="key-history">
                       <span>入力ログ</span>
                       {history.length ? (
