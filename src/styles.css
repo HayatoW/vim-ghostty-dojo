@@ -1427,6 +1427,31 @@ main {
   font-size: 11px;
   color: var(--text);
 }
+.search-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  padding: 2px;
+  border-radius: 4px;
+}
+.search-clear:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+.reference-empty {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+.reference-empty p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
 select {
   color: var(--text);
   border: 1px solid var(--border);
@@ -1603,10 +1628,21 @@ td code {
   color: var(--accent);
 }
 .journey-row > span:nth-child(2) small {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 9px;
   color: var(--text-muted);
   margin-top: 4px;
+}
+.current-badge {
+  display: inline-block;
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
 }
 .journey-row > span:last-child {
   margin-left: auto;
@@ -1623,6 +1659,18 @@ td code {
 .reset-button {
   margin-top: 10px;
   font-size: 9px;
+}
+.reset-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.reset-notice {
+  padding: 12px 14px;
+  background: var(--success-soft);
+  color: var(--success);
+  border-radius: var(--radius);
+  font-size: 11px;
+  margin-top: 18px;
 }
 .reset-confirm {
   padding: 20px;
