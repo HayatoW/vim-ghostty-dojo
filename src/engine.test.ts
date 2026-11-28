@@ -1,31 +1,43 @@
-import { describe, expect, it } from 'vitest';
-import { createVim, vimKey, createTerminal, terminalKey, paneIds } from './engine';
-import { lessons } from './lessons';
+import { describe, expect, it } from "vitest";
+import {
+  createVim,
+  vimKey,
+  createTerminal,
+  terminalKey,
+  paneIds,
+} from "./engine";
+import { lessons } from "./lessons";
 
 const solutions: Record<string, string[][]> = {
-  motions: [['l', 'l', 'l'], ['j', 'j'], ['h', 'h'], ['k']],
-  words: [['w'], ['e'], ['b'], ['$'], ['0']],
-  insert: [['i'], [...'Hello, Vim!'], ['Escape']],
-  edit: [['x'], ['u'], ['j'], ['d', 'd']],
-  counts: [['3', 'j'], ['2', 'k'], ['G'], ['g', 'g']],
-  search: [['/', ...'ghostty', 'Enter'], ['n']],
-  save: [[':', 'w', 'Enter'], [':', 'q', 'Enter']],
-  split: [['d'], ['s']],
-  focus: [['d'], ['h'], ['l'], ['z'], ['z']],
-  tabs: [['t'], ['['], [']']],
-  workflow: [['d'], ['t'], ['['], ['x']],
+  motions: [["l", "l", "l"], ["j", "j"], ["h", "h"], ["k"]],
+  words: [["w"], ["e"], ["b"], ["$"], ["0"]],
+  insert: [["i"], [..."Hello, Vim!"], ["Escape"]],
+  edit: [["x"], ["u"], ["j"], ["d", "d"]],
+  counts: [["3", "j"], ["2", "k"], ["G"], ["g", "g"]],
+  search: [["/", ..."ghostty", "Enter"], ["n"]],
+  save: [
+    [":", "w", "Enter"],
+    [":", "q", "Enter"],
+  ],
+  split: [["d"], ["s"]],
+  focus: [["d"], ["h"], ["l"], ["z"], ["z"]],
+  tabs: [["t"], ["["], ["]"]],
+  workflow: [["d"], ["t"], ["["], ["x"]],
 };
 
-describe('every published lesson is achievable with its advertised keys', () => {
+describe("every published lesson is achievable with its advertised keys", () => {
   for (const lesson of lessons) {
     it(`${lesson.id}: validates each real intermediate goal`, () => {
       let vim = createVim(lesson.lines, lesson.row, lesson.col);
       let terminal = createTerminal();
       expect(solutions[lesson.id]).toHaveLength(lesson.steps.length);
       lesson.steps.forEach((step, index) => {
-        expect(step.check(vim, terminal), `goal ${index + 1} must require an action`).toBe(false);
+        expect(
+          step.check(vim, terminal),
+          `goal ${index + 1} must require an action`,
+        ).toBe(false);
         for (const key of solutions[lesson.id][index]) {
-          if (lesson.course === 'nvim') vim = vimKey(vim, key);
+          if (lesson.course === "nvim") vim = vimKey(vim, key);
           else terminal = terminalKey(terminal, key);
         }
         expect(step.check(vim, terminal), step.text).toBe(true);
@@ -34,73 +46,75 @@ describe('every published lesson is achievable with its advertised keys', () => 
   }
 });
 
-describe('editing behavior', () => {
-  it('groups an insert session into one undo and keeps the cursor inside the buffer', () => {
-    let s = createVim(['hello']);
-    for (const key of ['A', ...' world', 'Enter', ...'new line', 'Escape']) s = vimKey(s, key);
-    expect(s.lines).toEqual(['hello world', 'new line']);
-    s = vimKey(s, 'u');
-    expect(s.lines).toEqual(['hello']);
+describe("editing behavior", () => {
+  it("groups an insert session into one undo and keeps the cursor inside the buffer", () => {
+    let s = createVim(["hello"]);
+    for (const key of ["A", ..." world", "Enter", ..."new line", "Escape"])
+      s = vimKey(s, key);
+    expect(s.lines).toEqual(["hello world", "new line"]);
+    s = vimKey(s, "u");
+    expect(s.lines).toEqual(["hello"]);
     expect(s.col).toBe(0);
-    s = vimKey(vimKey(s, '9'), 'j');
+    s = vimKey(vimKey(s, "9"), "j");
     expect(s.row).toBe(0);
   });
-  it('refuses an unsaved quit and supports explicit discard', () => {
-    let s = createVim(['hello']);
-    for (const key of ['x', ':', 'q', 'Enter']) s = vimKey(s, key);
+  it("refuses an unsaved quit and supports explicit discard", () => {
+    let s = createVim(["hello"]);
+    for (const key of ["x", ":", "q", "Enter"]) s = vimKey(s, key);
     expect(s.exited).toBe(false);
-    expect(s.message).toContain('未保存');
-    for (const key of [':', 'q', '!', 'Enter']) s = vimKey(s, key);
+    expect(s.message).toContain("未保存");
+    for (const key of [":", "q", "!", "Enter"]) s = vimKey(s, key);
     expect(s.exited).toBe(true);
   });
-  it('wraps search, supports cancellation and reports missing terms', () => {
-    let s = createVim(['ghost ghost']);
-    for (const key of ['/', ...'ghost', 'Enter']) s = vimKey(s, key);
+  it("wraps search, supports cancellation and reports missing terms", () => {
+    let s = createVim(["ghost ghost"]);
+    for (const key of ["/", ..."ghost", "Enter"]) s = vimKey(s, key);
     expect(s.col).toBe(6);
-    expect(vimKey(s, 'n').col).toBe(0);
-    s = vimKey(vimKey(s, ':'), 'Escape');
-    expect(s.mode).toBe('normal');
-    for (const key of ['/', ...'missing', 'Enter']) s = vimKey(s, key);
-    expect(s.message).toContain('見つかりません');
+    expect(vimKey(s, "n").col).toBe(0);
+    s = vimKey(vimKey(s, ":"), "Escape");
+    expect(s.mode).toBe("normal");
+    for (const key of ["/", ..."missing", "Enter"]) s = vimKey(s, key);
+    expect(s.message).toContain("見つかりません");
   });
-  it('compares quit safety with saved contents, not undo history', () => {
-    let s = createVim(['hello']);
-    for (const key of ['i', 'Escape', ':', 'q', 'Enter']) s = vimKey(s, key);
+  it("compares quit safety with saved contents, not undo history", () => {
+    let s = createVim(["hello"]);
+    for (const key of ["i", "Escape", ":", "q", "Enter"]) s = vimKey(s, key);
     expect(s.exited).toBe(true);
-    s = createVim(['hello']);
-    for (const key of ['x', ':', 'w', 'Enter', 'u', ':', 'q', 'Enter']) s = vimKey(s, key);
+    s = createVim(["hello"]);
+    for (const key of ["x", ":", "w", "Enter", "u", ":", "q", "Enter"])
+      s = vimKey(s, key);
     expect(s.exited).toBe(false);
-    expect(s.message).toContain('未保存');
-    s = createVim(['hello']);
-    for (const key of ['x', 'u', ':', 'q', 'Enter']) s = vimKey(s, key);
+    expect(s.message).toContain("未保存");
+    s = createVim(["hello"]);
+    for (const key of ["x", "u", ":", "q", "Enter"]) s = vimKey(s, key);
     expect(s.exited).toBe(true);
   });
-  it('handles counted line deletion, counted G, and the last empty line', () => {
-    let s = createVim(['a', 'b', 'c', 'd']);
-    for (const key of ['3', 'G']) s = vimKey(s, key);
+  it("handles counted line deletion, counted G, and the last empty line", () => {
+    let s = createVim(["a", "b", "c", "d"]);
+    for (const key of ["3", "G"]) s = vimKey(s, key);
     expect(s.row).toBe(2);
-    for (const key of ['2', 'd', 'd']) s = vimKey(s, key);
-    expect(s.lines).toEqual(['a', 'b']);
-    s = createVim(['last']);
-    for (const key of ['d', 'd']) s = vimKey(s, key);
-    expect(s.lines).toEqual(['']);
+    for (const key of ["2", "d", "d"]) s = vimKey(s, key);
+    expect(s.lines).toEqual(["a", "b"]);
+    s = createVim(["last"]);
+    for (const key of ["d", "d"]) s = vimKey(s, key);
+    expect(s.lines).toEqual([""]);
     expect([s.row, s.col]).toEqual([0, 0]);
   });
 });
 
-describe('terminal workspace lifecycle', () => {
-  it('preserves nested split structure when a pane closes and leaves one final pane', () => {
+describe("terminal workspace lifecycle", () => {
+  it("preserves nested split structure when a pane closes and leaves one final pane", () => {
     let s = createTerminal();
-    for (const key of ['d', 's']) s = terminalKey(s, key);
+    for (const key of ["d", "s"]) s = terminalKey(s, key);
     expect(paneIds(s.tabs[0])).toEqual([1, 2, 3]);
-    s = terminalKey(s, 'x');
+    s = terminalKey(s, "x");
     expect(paneIds(s.tabs[0])).toEqual([1, 2]);
-    for (const key of ['x', 'x', 'x']) s = terminalKey(s, key);
+    for (const key of ["x", "x", "x"]) s = terminalKey(s, key);
     expect(paneIds(s.tabs[0])).toHaveLength(1);
   });
-  it('closes a one-pane tab and restores a valid focus', () => {
+  it("closes a one-pane tab and restores a valid focus", () => {
     let s = createTerminal();
-    for (const key of ['d', 't', 'x']) s = terminalKey(s, key);
+    for (const key of ["d", "t", "x"]) s = terminalKey(s, key);
     expect(s.tabs).toHaveLength(1);
     expect(paneIds(s.tabs[0])).toContain(s.focus);
     expect(s.tab).toBe(0);
