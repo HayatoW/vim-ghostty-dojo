@@ -38,7 +38,7 @@ describe("every published lesson is achievable with its advertised keys", () => 
         ).toBe(false);
         for (const key of solutions[lesson.id][index]) {
           if (lesson.course === "nvim") vim = vimKey(vim, key);
-          else terminal = terminalKey(terminal, key);
+          else terminal = ghosttyLessonKey(lesson, index, terminal, key);
         }
         expect(step.check(vim, terminal), step.text).toBe(true);
       });
