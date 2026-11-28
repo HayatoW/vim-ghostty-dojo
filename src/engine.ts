@@ -90,7 +90,13 @@ export function vimKey(previous: VimState, key: string): VimState {
         if (["q", "q!", "wq", "x"].includes(s.input)) {
           if (s.input === "q" && s.lines.join("\n") !== s.savedText)
             s.message = "未保存です。:w で保存するか :q! で破棄します。";
-          else s.exited = true;
+          else {
+            if (s.input === "q!") {
+              s.lines = s.savedText.split("\n");
+              s.history = [];
+            }
+            s.exited = true;
+          }
         }
       } else s.message = "練習で使えるコマンド: :w / :q / :q! / :wq";
       s.mode = "normal";

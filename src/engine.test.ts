@@ -65,6 +65,8 @@ describe("editing behavior", () => {
     expect(s.message).toContain("未保存");
     for (const key of [":", "q", "!", "Enter"]) s = vimKey(s, key);
     expect(s.exited).toBe(true);
+    expect(s.lines).toEqual(["hello"]);
+    expect(s.history).toHaveLength(0);
   });
   it("wraps search, supports cancellation and reports missing terms", () => {
     let s = createVim(["ghost ghost"]);
