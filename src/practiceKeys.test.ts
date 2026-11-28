@@ -50,6 +50,19 @@ describe("playground keyboard input", () => {
     expect(readPracticeKey(keyEvent("CapsLock"), false)?.notice).toBeUndefined();
   });
 
+  it("accepts arrows for movement feedback only when enabled and unmodified", () => {
+    expect(readPracticeKey(keyEvent("ArrowLeft"), false)).toBeNull();
+    expect(readPracticeKey(keyEvent("ArrowLeft"), false, true)).toMatchObject({
+      key: "ArrowLeft",
+    });
+    expect(
+      readPracticeKey(keyEvent("ArrowLeft", { altKey: true }), false, true),
+    ).toBeNull();
+    expect(
+      readPracticeKey(keyEvent("ArrowLeft", { isComposing: true }), false, true),
+    ).toEqual({ notice: "ime" });
+  });
+
   it.each([
     keyEvent("Tab"),
     keyEvent("Shift"),
