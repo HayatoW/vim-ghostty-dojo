@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCheck, ChevronDown, ChevronRight, CircleHelp, Clock3, Command, ExternalLink, Flame, Github, Keyboard, Lightbulb, Menu, Play, RotateCcw, Sparkles, Target, Terminal, Trophy, X } from 'lucide-react';
 import { createTerminal, createVim, paneIds, terminalKey, vimKey } from './engine';
 import type { Pane } from './engine';
 import { ghosttyReference, lessons } from './lessons';
+import { mergeProgress } from './progress';
+import type { Progress } from './progress';
 
-type Progress = { completed: string[]; current: string; keys: number; days: string[] };
 const storageKey = 'vim-ghostty-dojo:v1';
 const freshProgress = (): Progress => ({ completed: [], current: lessons[0].id, keys: 0, days: [] });
 
@@ -53,9 +54,16 @@ export default function App() {
   const complete = step >= lesson.steps.length;
   const percent = Math.round(progress.completed.length / lessons.length * 100);
 
-  function persist(next: Progress) {
-    setProgress(next);
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); setSaveError(false); }
+  useEffect(() => {
+    const sync = (event: StorageEvent) => { if (event.key === storageKey) setProgress(loadProgress()); };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  function persist(next: Progress, replace = false) {
+    const merged = replace ? next : mergeProgress(progress, loadProgress(), next);
+    setProgress(merged);
+    try { localStorage.setItem(storageKey, JSON.stringify(merged)); setSaveError(false); }
     catch { setSaveError(true); }
   }
 
