@@ -706,7 +706,7 @@ export default function App() {
                               <span className="exit-prompt">
                                 ➜ ~/dojo <i />
                               </span>
-                              {!complete && (
+                              {acceptsPracticeInput && (
                                 <button
                                   className="resume-button"
                                   onClick={() => {
