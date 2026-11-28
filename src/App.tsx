@@ -31,11 +31,17 @@ import {
   createTerminal,
   createVim,
   paneIds,
-  terminalKey,
   vimKey,
 } from "./engine";
 import type { Pane } from "./engine";
-import { advanceLessonStep, ghosttyReference, lessons } from "./lessons";
+import {
+  advanceLessonStep,
+  ghosttyLessonKey,
+  ghosttyReference,
+  lessons,
+} from "./lessons";
+import { readPracticeKey } from "./practiceKeys";
+import type { KeyboardNotice } from "./practiceKeys";
 import { mergeProgress } from "./progress";
 import type { Progress } from "./progress";
 
@@ -147,6 +153,22 @@ function TerminalPane({
   );
 }
 
+function GhosttyRealKey({
+  binding,
+  os,
+}: {
+  binding: (typeof ghosttyReference)[number];
+  os: "mac" | "linux";
+}) {
+  if (os !== "linux" || !binding.linuxBinding) return <kbd>{binding[os]}</kbd>;
+  return (
+    <span className="ghostty-key-config">
+      <span>{binding.linux}（任意の設定例）</span>
+      <code>{binding.linuxBinding}</code>
+    </span>
+  );
+}
+
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress);
   const [page, setPage] = useState<"learn" | "reference" | "progress">("learn");
@@ -164,15 +186,19 @@ export default function App() {
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [keyboardNotice, setKeyboardNotice] = useState<KeyboardNotice>();
   const [hint, setHint] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [mobileNav, setMobileNav] = useState(false);
-  const [os, setOs] = useState<"mac" | "linux">("mac");
+  const [os, setOs] = useState<"mac" | "linux">(() =>
+    navigator.platform.startsWith("Linux") ? "linux" : "mac",
+  );
   const [saveError, setSaveError] = useState(false);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [query, setQuery] = useState("");
   const trainer = useRef<HTMLDivElement>(null);
   const complete = step >= lesson.steps.length;
+  const acceptsPracticeInput = !complete || lesson.id === "search";
   const percent = Math.round(
     (progress.completed.length / lessons.length) * 100,
   );
@@ -183,6 +209,22 @@ export default function App() {
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
+  }, []);
+
+  useEffect(() => {
+    const onWindowBlur = () => {
+      setFocused(false);
+      setKeyboardNotice(undefined);
+    };
+    const onWindowFocus = () => {
+      setFocused(document.activeElement === trainer.current);
+    };
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("focus", onWindowFocus);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("focus", onWindowFocus);
+    };
   }, []);
 
   function persist(next: Progress, replace = false) {
@@ -213,11 +255,13 @@ export default function App() {
   }
 
   function input(key: string) {
-    if (complete && lesson.id !== "search") return;
+    if (!acceptsPracticeInput) return;
     setRunning(true);
     const nextVim = lesson.course === "nvim" ? vimKey(vim, key) : vim;
     const nextTerminal =
-      lesson.course === "ghostty" ? terminalKey(terminal, key) : terminal;
+      lesson.course === "ghostty"
+        ? ghosttyLessonKey(lesson, step, terminal, key)
+        : terminal;
     setVim(nextVim);
     setTerminal(nextTerminal);
     setHistory((h) => [...h.slice(-7), key]);
@@ -241,29 +285,22 @@ export default function App() {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    // Never capture OS/browser shortcuts, IME composition, or keyboard navigation.
-    if (
-      event.target !== event.currentTarget ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      event.nativeEvent.isComposing ||
-      event.key === "Tab" ||
-      event.key === "Shift"
-    )
-      return;
-    if (
-      event.key.length === 1 ||
-      ["Escape", "Enter", "Backspace"].includes(event.key)
-    ) {
+    if (event.target !== event.currentTarget || !acceptsPracticeInput) return;
+    const acceptsText =
+      lesson.course === "nvim" &&
+      (vim.mode === "insert" || vim.mode === "search");
+    const result = readPracticeKey(event.nativeEvent, acceptsText);
+    if (!result) return;
+    setKeyboardNotice(result.notice);
+    if (result.key !== undefined) {
       event.preventDefault();
-      input(event.key);
+      input(result.key);
     }
   }
 
-  function tap(key: string) {
+  function tap(key: string, pointerActivation: boolean) {
     input(key === "Esc" ? "Escape" : key === "Space" ? " " : key);
-    trainer.current?.focus();
+    if (pointerActivation) trainer.current?.focus({ preventScroll: true });
   }
 
   const modeName = {
@@ -625,13 +662,26 @@ export default function App() {
                     ref={trainer}
                     tabIndex={0}
                     onKeyDown={onKeyDown}
+                    onKeyUp={(e) => {
+                      if (
+                        acceptsPracticeInput &&
+                        e.target === e.currentTarget &&
+                        e.key === "CapsLock"
+                      )
+                        setKeyboardNotice(
+                          e.getModifierState("CapsLock") ? "caps-lock" : undefined,
+                        );
+                    }}
                     onFocus={(e) => {
                       if (e.target === e.currentTarget) {
                         setFocused(true);
                         setRunning(true);
                       }
                     }}
-                    onBlur={() => setFocused(false)}
+                    onBlur={() => {
+                      setFocused(false);
+                      setKeyboardNotice(undefined);
+                    }}
                     aria-label={
                       lesson.course === "nvim"
                         ? "Neovim 練習エリア。クリックして英数キーで操作。Tab で移動できます。"
@@ -825,13 +875,20 @@ export default function App() {
                       {virtualKeys.map((key) => (
                         <button
                           key={key}
-                          onClick={() => tap(key)}
+                          onClick={(e) => tap(key, e.detail > 0)}
                           aria-label={`${key === " " ? "空白" : key} を入力`}
                         >
                           <kbd>{key}</kbd>
                         </button>
                       ))}
                     </div>
+                    <p className="keyboard-notice" role="status">
+                      {keyboardNotice === "ime"
+                        ? "日本語入力をオフにして、半角英数キーで練習してください。"
+                        : keyboardNotice === "caps-lock"
+                          ? "Caps Lock がオンです。練習キーは大文字と小文字を区別します。"
+                          : null}
+                    </p>
                     <div className="key-history">
                       <span>入力ログ</span>
                       {history.length ? (
@@ -967,12 +1024,14 @@ export default function App() {
                         .filter((r) => lesson.keys.some((k) => k.key === r.key))
                         .map((r) => (
                           <div key={r.key}>
-                            <span>{r.label}</span>
-                            <kbd>{r[os]}</kbd>
+                            <span className="ghostty-practice-key">
+                              <kbd>{r.key}</kbd> {r.label}
+                            </span>
+                            <GhosttyRealKey binding={r} os={os} />
                           </div>
                         ))}
                       <p>
-                        上は標準設定の例。実機の設定が優先です。ここでは同時押しせず、練習キーを使おう。
+                        左はブラウザ用、右は実機用。ここでは練習キーをミッションの順番に押そう。実機ではお使いの設定が優先です。
                       </p>
                     </section>
                   ) : (
@@ -1093,7 +1152,7 @@ export default function App() {
                             <code>{r.action}</code>
                           </td>
                           <td>
-                            <kbd>{r[os]}</kbd>
+                            <GhosttyRealKey binding={r} os={os} />
                           </td>
                           <td>
                             <kbd>{r.key}</kbd>

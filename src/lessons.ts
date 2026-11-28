@@ -1,10 +1,11 @@
 import type { VimState, TerminalState } from "./engine";
-import { paneIds } from "./engine";
+import { paneIds, terminalKey } from "./engine";
 
 type Step = {
   text: string;
   hint: string;
   check: (vim: VimState, terminal: TerminalState) => boolean;
+  practiceKey?: string;
 };
 export type Lesson = {
   id: string;
@@ -34,6 +35,31 @@ export function advanceLessonStep(
     if (lesson.id !== "save") break;
   }
   return step;
+}
+
+function ghosttyStep(
+  practiceKey: string,
+  text: string,
+  check: (terminal: TerminalState) => boolean,
+): Step {
+  return {
+    text,
+    hint: `練習キー ${practiceKey}`,
+    practiceKey,
+    check: (_v, terminal) =>
+      terminal.lastAction === practiceKey && check(terminal),
+  };
+}
+
+export function ghosttyLessonKey(
+  lesson: Lesson,
+  step: number,
+  terminal: TerminalState,
+  key: string,
+): TerminalState {
+  return lesson.steps[step]?.practiceKey === key
+    ? terminalKey(terminal, key)
+    : terminal;
 }
 
 export const lessons: Lesson[] = [
@@ -301,18 +327,12 @@ export const lessons: Lesson[] = [
     tip: "新しいペインにフォーカスが移ります。「タブ」は作業のまとまり、「ペイン」は同時に見たい画面、と使い分けよう。",
     lines: [""],
     steps: [
-      {
-        text: "d で右にペインを分割",
-        hint: "練習キー d",
-        check: (_v, t) =>
-          paneIds(t.tabs[t.tab]).length === 2 && t.lastAction === "d",
-      },
-      {
-        text: "s で今のペインを下に分割",
-        hint: "練習キー s",
-        check: (_v, t) =>
-          paneIds(t.tabs[t.tab]).length === 3 && t.lastAction === "s",
-      },
+      ghosttyStep("d", "d で右にペインを分割", (t) =>
+        paneIds(t.tabs[t.tab]).length === 2,
+      ),
+      ghosttyStep("s", "s で今のペインを下に分割", (t) =>
+        paneIds(t.tabs[t.tab]).length === 3,
+      ),
     ],
   },
   {
@@ -332,23 +352,13 @@ export const lessons: Lesson[] = [
     tip: "ズームはペインを閉じる操作ではありません。もう一度切り替えると、元の分割に戻れます。",
     lines: [""],
     steps: [
-      {
-        text: "d でペインを2つにする",
-        hint: "d",
-        check: (_v, t) => paneIds(t.tabs[t.tab]).length === 2,
-      },
-      {
-        text: "h で前のペインへ移動",
-        hint: "h",
-        check: (_v, t) => t.focus === 1 && t.lastAction === "h",
-      },
-      {
-        text: "l で次のペインへ移動",
-        hint: "l",
-        check: (_v, t) => t.focus === 2 && t.lastAction === "l",
-      },
-      { text: "z でペインを拡大", hint: "z", check: (_v, t) => t.zoom },
-      { text: "もう一度 z で分割に戻る", hint: "z", check: (_v, t) => !t.zoom },
+      ghosttyStep("d", "d で右に分割してペインを2つにする", (t) =>
+        paneIds(t.tabs[t.tab]).length === 2,
+      ),
+      ghosttyStep("h", "h で前のペインへ移動", (t) => t.focus === 1),
+      ghosttyStep("l", "l で次のペインへ移動", (t) => t.focus === 2),
+      ghosttyStep("z", "z でペインを拡大", (t) => t.zoom),
+      ghosttyStep("z", "もう一度 z で分割に戻る", (t) => !t.zoom),
     ],
   },
   {
@@ -367,13 +377,9 @@ export const lessons: Lesson[] = [
     tip: "実機の ⌘ T / Ctrl + Shift + T はブラウザの操作と競合します。ここでは安全な練習キーで構造を覚えます。",
     lines: [""],
     steps: [
-      {
-        text: "t で新しいタブを作る",
-        hint: "t",
-        check: (_v, t) => t.tabs.length === 2,
-      },
-      { text: "[ で前のタブへ戻る", hint: "[", check: (_v, t) => t.tab === 0 },
-      { text: "] で次のタブに移動", hint: "]", check: (_v, t) => t.tab === 1 },
+      ghosttyStep("t", "t で新しいタブを作る", (t) => t.tabs.length === 2),
+      ghosttyStep("[", "[ で前のタブへ戻る", (t) => t.tab === 0),
+      ghosttyStep("]", "] で次のタブに移動", (t) => t.tab === 1),
     ],
   },
   {
@@ -390,30 +396,17 @@ export const lessons: Lesson[] = [
       { key: "[", label: "前のタブ" },
       { key: "x", label: "ペインを閉じる" },
     ],
-    tip: "本物の Ghostty でペインを閉じると、中のプロセスも終了します。実機では作業内容を保存してから閉じよう。",
+    tip: "Linux の標準設定では Ctrl + Shift + W でタブ全体（中のすべてのペイン）が閉じます。実機でペインやタブを閉じる前に作業内容を保存しよう。",
     lines: [""],
     steps: [
-      {
-        text: "d でペインを2つに分割",
-        hint: "d",
-        check: (_v, t) => paneIds(t.tabs[0]).length === 2,
-      },
-      {
-        text: "t で別の作業用タブを作成",
-        hint: "t",
-        check: (_v, t) => t.tabs.length === 2,
-      },
-      {
-        text: "[ で最初のタブに戻る",
-        hint: "[",
-        check: (_v, t) => t.tab === 0,
-      },
-      {
-        text: "x でフォーカス中のペインを閉じる",
-        hint: "x",
-        check: (_v, t) =>
-          paneIds(t.tabs[0]).length === 1 && t.lastAction === "x",
-      },
+      ghosttyStep("d", "d で右に分割してペインを2つにする", (t) =>
+        paneIds(t.tabs[0]).length === 2,
+      ),
+      ghosttyStep("t", "t で別の作業用タブを作成", (t) => t.tabs.length === 2),
+      ghosttyStep("[", "[ で最初のタブに戻る", (t) => t.tab === 0),
+      ghosttyStep("x", "x でフォーカス中のペインを閉じる", (t) =>
+        paneIds(t.tabs[0]).length === 1,
+      ),
     ],
   },
 ];
@@ -480,7 +473,8 @@ export const ghosttyReference = [
     key: "x",
     label: "ペインを閉じる",
     mac: "⌘ W",
-    linux: "Ctrl + Shift + W",
+    linux: "標準キーなし",
+    linuxBinding: "keybind = ctrl+alt+shift+w=close_surface",
     action: "close_surface",
   },
 ];

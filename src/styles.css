@@ -917,6 +917,11 @@ main {
   transform: translateY(2px);
   border-bottom-width: 1px;
 }
+.keyboard-notice:not(:empty) {
+  margin-top: 10px;
+  color: var(--text);
+  font-size: 11px;
+}
 .key-history {
   display: flex;
   gap: 5px;
@@ -1362,6 +1367,17 @@ main {
 .real-keys kbd {
   font-size: 9px;
   color: var(--text);
+}
+.ghostty-practice-key {
+  flex-shrink: 0;
+}
+.ghostty-key-config {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.ghostty-key-config code {
+  overflow-wrap: anywhere;
 }
 .real-keys > p {
   font-size: 8px;
@@ -2160,6 +2176,12 @@ td code {
   }
   .lesson-footer {
     padding-bottom: 23px;
+  }
+}
+@media (any-pointer: coarse) {
+  .virtual-keys kbd {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
