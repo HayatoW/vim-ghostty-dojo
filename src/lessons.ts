@@ -158,6 +158,7 @@ export const lessons: Lesson[] = [
       { key: "x", label: "一文字削除" },
       { key: "u", label: "取り消し" },
       { key: "j", label: "下へ移動" },
+      { key: "k", label: "上へ移動" },
       { key: "dd", label: "一行削除" },
     ],
     tip: "dd のようにキーを2回押す操作は、同時押しではなく「順番に」押します。",
@@ -177,7 +178,7 @@ export const lessons: Lesson[] = [
       { text: "j で2行目に移動する", hint: "j", check: (v) => v.row === 1 },
       {
         text: "d を2回押して delete me の行を削除",
-        hint: "2行目で d → d。違う行を消したら u で戻してから試しましょう。",
+        hint: "違う行を消したら u で元に戻し、j（下）か k（上）で2行目に移動してから d → d。",
         check: (v) => v.lines.join("\n") === "hello!\nkeep learning",
       },
     ],

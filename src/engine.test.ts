@@ -95,6 +95,27 @@ describe("editing behavior", () => {
     expect(step).toBe(4);
   });
 
+  it("recovers from deleting the third line using advertised edit keys", () => {
+    const lesson = lessons.find(({ id }) => id === "edit")!;
+    const terminal = createTerminal();
+    const keys = lesson.keys.flatMap(({ key }) => key.split(""));
+    let vim = createVim(lesson.lines, lesson.row, lesson.col);
+    let step = 0;
+    const press = (sequence: string) => {
+      for (const key of sequence) {
+        expect(keys).toContain(key);
+        vim = vimKey(vim, key);
+        step = advanceLessonStep(lesson, step, vim, terminal);
+      }
+    };
+    press("xujjddu");
+    expect(step).toBe(3);
+    expect(vim.row).toBe(2);
+    press("kdd");
+    expect(step).toBe(4);
+    expect(vim.lines).toEqual(["hello!", "keep learning"]);
+  });
+
   it("groups an insert session into one undo and keeps the cursor inside the buffer", () => {
     let s = createVim(["hello"]);
     for (const key of ["A", ..." world", "Enter", ..."new line", "Escape"])
