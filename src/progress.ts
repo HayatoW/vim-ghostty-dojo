@@ -8,6 +8,20 @@ export type Progress = {
 export type OsPreference = "mac" | "linux";
 export type PageId = "learn" | "reference" | "progress";
 
+function isValidIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 /** Normalize and deduplicate stored progress so damaged or repeated values never skew stats. */
 export function normalizeProgress(
   raw: unknown,
@@ -36,7 +50,7 @@ export function normalizeProgress(
       p.days
         .filter((d): d is string => typeof d === "string")
         .map((d) => d.trim())
-        .filter(Boolean),
+        .filter(isValidIsoDate),
     ),
   ];
   return {

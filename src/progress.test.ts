@@ -45,7 +45,7 @@ it("deduplicates stored completed lessons and days and sanitizes invalid values"
       completed: ["motions", "motions", "unknown", 42],
       current: "missing",
       keys: 12.9,
-      days: ["2026-11-28", "2026-11-28", " ", ""],
+      days: ["2026-11-28", "2026-11-28", "2026-02-30", "not-a-date", " ", ""],
     },
     ids,
     "motions",
