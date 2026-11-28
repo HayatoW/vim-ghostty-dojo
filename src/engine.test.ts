@@ -30,15 +30,22 @@ describe("every published lesson is achievable with its advertised keys", () => 
     it(`${lesson.id}: validates each real intermediate goal`, () => {
       let vim = createVim(lesson.lines, lesson.row, lesson.col);
       let terminal = createTerminal();
+      let currentStep = 0;
       expect(solutions[lesson.id]).toHaveLength(lesson.steps.length);
       lesson.steps.forEach((step, index) => {
         expect(
           step.check(vim, terminal),
           `goal ${index + 1} must require an action`,
         ).toBe(false);
-        for (const key of solutions[lesson.id][index]) {
+        const keys = solutions[lesson.id][index];
+        for (const [keyIndex, key] of keys.entries()) {
           if (lesson.course === "nvim") vim = vimKey(vim, key);
           else terminal = terminalKey(terminal, key);
+          currentStep = advanceLessonStep(lesson, currentStep, vim, terminal);
+          expect(
+            currentStep,
+            `goal ${index + 1}: ${step.text} (after key ${keyIndex + 1}: ${key})`,
+          ).toBe(keyIndex === keys.length - 1 ? index + 1 : index);
         }
         expect(step.check(vim, terminal), step.text).toBe(true);
       });
