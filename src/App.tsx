@@ -959,7 +959,7 @@ export default function App() {
                         <span className="completion-icon">
                           <CheckCheck size={30} />
                         </span>
-                        <h3>レッスン完了</h3>
+                        <h2>レッスン完了</h2>
                         <button
                           className="primary-button"
                           onClick={() =>
@@ -1027,7 +1027,7 @@ export default function App() {
                   <section className="tip-card">
                     <div>
                       <Lightbulb size={17} />
-                      <h3>操作メモ</h3>
+                      <h2>操作メモ</h2>
                     </div>
                     <p>{lesson.tip}</p>
                   </section>
